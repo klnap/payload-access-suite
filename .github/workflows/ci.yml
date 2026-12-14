@@ -34,7 +34,9 @@ jobs:
         run: bun audit
         continue-on-error: true
       - name: Block new high and critical advisories (reviewed exceptions in SECURITY.md)
-        run: bun audit --audit-level=high --ignore GHSA-hrxw-jjj6-2g2j --ignore GHSA-834v-8h66-3h79 --ignore GHSA-c8p4-j97h-3vg8
+        run: |
+          bun audit --audit-level=critical
+          bun .github/scripts/audit-high.mjs
       - run: |
           bun run lint
           bun run lint:oxlint
