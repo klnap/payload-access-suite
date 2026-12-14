@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /** Host regression (layer C) — live CMS HTTP checks. See MAINTAINING.md */
-import { execFileSync, execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import {
   messageIds,
   newMessage,
@@ -45,6 +45,20 @@ function psqlScalar(sql) {
     ['exec', PG, 'psql', '-U', 'postgres', '-d', PG_DB, '-Aqt', '-v', 'ON_ERROR_STOP=1', '-c', sql],
     { encoding: 'utf8' }
   ).trim()
+}
+
+function fixtureId(id) {
+  const value = String(id)
+  if (!/^(?:[0-9]+|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.test(value)) {
+    throw new Error('Expected a serial or UUID fixture id')
+  }
+  return value
+}
+
+function expireInvitation(id) {
+  psqlScalar(
+    `UPDATE invitations SET status = 'expired', expires_at = NOW() - INTERVAL '1 day' WHERE id = '${fixtureId(id)}'`
+  )
 }
 
 // Synthetic fixture only: let PostgreSQL generate the host's native serial or UUID ID.
@@ -299,10 +313,7 @@ async function main() {
   })
   const expInvM44Id = expInvM44.json?.invitationId
   if (expInvM44Id) {
-    execSync(
-      `docker exec ${PG} psql -U postgres -d ${PG_DB} -c "UPDATE invitations SET status = 'expired', expires_at = NOW() - INTERVAL '1 day' WHERE id = '${expInvM44Id}';"`,
-      { stdio: 'ignore' }
-    )
+    expireInvitation(expInvM44Id)
     const dupExpired = await req(`${BASE}/access-suite/invitations/invite`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -337,10 +348,7 @@ async function main() {
   })
   const expInvId = expInv.json?.invitationId
   if (expInvId) {
-    execSync(
-      `docker exec ${PG} psql -U postgres -d ${PG_DB} -c "UPDATE invitations SET status = 'expired', expires_at = NOW() - INTERVAL '1 day' WHERE id = '${expInvId}';"`,
-      { stdio: 'ignore' }
-    )
+    expireInvitation(expInvId)
     const mailBefore411 = await messageIds()
     const renew = await req(`${BASE}/access-suite/invitations/resend`, {
       method: 'POST',
@@ -421,10 +429,7 @@ async function main() {
     )
   } finally {
     try {
-      execSync(
-        `docker exec ${PG} psql -U postgres -d ${PG_DB} -c "DELETE FROM users WHERE id = '${provUserId}';"`,
-        { stdio: 'ignore' }
-      )
+      psqlScalar(`DELETE FROM users WHERE id = '${fixtureId(provUserId)}'`)
     } catch {}
   }
 
@@ -461,10 +466,7 @@ async function main() {
     )
   } finally {
     try {
-      execSync(
-        `docker exec ${PG} psql -U postgres -d ${PG_DB} -c "DELETE FROM users WHERE id = '${noCredUserId}';"`,
-        { stdio: 'ignore' }
-      )
+      psqlScalar(`DELETE FROM users WHERE id = '${fixtureId(noCredUserId)}'`)
     } catch {}
   }
 
