@@ -14,12 +14,12 @@ Maintainer procedures: quality gates, qualification of the packed archive, and r
 bun run lint
 bun run lint:oxlint
 bun run typecheck
+bun run prepack
 bun run test:types
 bun run knip
 bun run check:boundaries
 bun run test                 # unit, security, architecture, tooling profiles
 bun run test:int             # PostgreSQL integration; starts and removes its own container
-bun run prepack
 bun run check:exports
 bun run check:component-exports
 bun run verify:package       # publint --strict and attw

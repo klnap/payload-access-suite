@@ -39,6 +39,7 @@ jobs:
           bun run lint
           bun run lint:oxlint
           bun run typecheck
+          bun run prepack
           bun run test:types
           bun run check:boundaries
           bun run test
@@ -47,7 +48,6 @@ jobs:
           touch example/payload/.env
           PAYLOAD_SECRET="$(openssl rand -hex 32)" BETTER_AUTH_SECRET="$(openssl rand -hex 32)" bun run knip
       - run: |
-          bun run prepack
           bun run check:exports
           bun run check:component-exports
           bun run verify:package
