@@ -1,0 +1,213 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact package.json version on main
+        required: true
+        type: string
+      operation:
+        description: Validate an archive, stage the first release, or publish with a registered trusted publisher
+        required: true
+        type: choice
+        default: validate
+        options: [validate, stage-first, publish]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.repository == 'klnap/payload-access-suite' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      sha512: ${{ steps.pack.outputs.sha512 }}
+      sri: ${{ steps.pack.outputs.sri }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26.13.1"
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - name: Confirm release source and required checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          OPERATION: ${{ inputs.operation }}
+        run: |
+          test "$(node -p "require('./package.json').version")" = "$VERSION"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$OPERATION" == stage-first ]]; then test "$VERSION" = '0.1.0'; fi
+          tag="refs/tags/v$VERSION"
+          if git show-ref --verify --quiet "$tag"; then
+            test "$(git rev-parse "$tag^{commit}")" = "$GITHUB_SHA"
+          fi
+          for workflow in ci.yml codeql.yml; do
+            run="$(gh run list --workflow "$workflow" --branch main --event push --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+            test -n "$run" || { echo "Missing successful $workflow push run for $GITHUB_SHA"; exit 1; }
+            job=verify
+            if [[ "$workflow" == codeql.yml ]]; then job=analyze; fi
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs[] | [.name, .conclusion] | @tsv' |
+              grep -Fx "$job"$'\t'success
+          done
+      - run: bun install --frozen-lockfile
+      - name: Pack and check the exact release archive
+        id: pack
+        env:
+          VERSION: ${{ inputs.version }}
+          PACK_DIR: ${{ runner.temp }}/access-release
+        run: |
+          mkdir -p "$PACK_DIR"
+          bun pm pack --destination "$PACK_DIR"
+          mv "$PACK_DIR"/klnap-payload-access-suite-*.tgz "$PACK_DIR/access-suite.tgz"
+          archive="$PACK_DIR/access-suite.tgz"
+          python3 .github/scripts/check-release-archive.py "$archive" "$VERSION"
+          bun run check:exports
+          bun run check:component-exports
+          bun run publint run "$archive" --strict
+          bun run attw "$archive" --profile esm-only --exclude-entrypoints ./styles/entry.css ./styles/admin.css ./styles/tailwind.css
+          sha512="$(sha512sum "$archive" | cut -d ' ' -f1)"
+          sri="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
+          printf 'sha512=%s\nsri=%s\n' "$sha512" "$sri" >> "$GITHUB_OUTPUT"
+          printf 'Source: %s\n\nArchive SHA-512: %s\n\nnpm integrity: %s\n' "$GITHUB_SHA" "$sha512" "$sri" >> "$GITHUB_STEP_SUMMARY"
+      - name: Install Chromium for production acceptance
+        run: bun run playwright install --with-deps chromium
+      - name: Verify the exact archive in the production host
+        env:
+          PAS_PACKAGE_TARBALL: ${{ runner.temp }}/access-release/access-suite.tgz
+          PAS_RUN_UI_E2E: "1"
+          PAS_RUN_DEV_WARMUP: "0"
+          NEXT_TELEMETRY_DISABLED: "1"
+          SHA512: ${{ steps.pack.outputs.sha512 }}
+        run: |
+          docker info --format '{{.ServerVersion}}'
+          bun run test:runtime
+          printf '%s  %s\n' "$SHA512" "$PAS_PACKAGE_TARBALL" | sha512sum -c
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: access-release
+          path: ${{ runner.temp }}/access-release/access-suite.tgz
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    needs: validate
+    # The ref gate repeats the validate job's: publishing must not depend on the environment settings alone.
+    if: inputs.operation != 'validate' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: ${{ inputs.operation == 'stage-first' && 'npm-bootstrap' || 'npm' }}
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26.13.1"
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: access-release
+          path: ${{ runner.temp }}/access-release
+      - name: Verify artifact and registry state
+        id: registry
+        env:
+          VERSION: ${{ inputs.version }}
+          OPERATION: ${{ inputs.operation }}
+          SHA512: ${{ needs.validate.outputs.sha512 }}
+          SRI: ${{ needs.validate.outputs.sri }}
+          ARCHIVE: ${{ runner.temp }}/access-release/access-suite.tgz
+        run: |
+          printf '%s  %s\n' "$SHA512" "$ARCHIVE" | sha512sum -c
+          node --input-type=module <<'JS'
+          import { appendFileSync } from 'node:fs'
+
+          const { VERSION, OPERATION, SRI, GITHUB_OUTPUT } = process.env
+          const url = 'https://registry.npmjs.org/@klnap%2Fpayload-access-suite'
+          const response = await fetch(url, { signal: AbortSignal.timeout(15000) })
+          if (!response.ok && response.status !== 404) throw new Error(`npm returned HTTP ${response.status}`)
+          const registry = response.ok ? await response.json() : undefined
+          const release = registry?.versions?.[VERSION]
+          if (release && release.dist?.integrity !== SRI) throw new Error('Published artifact integrity conflicts')
+          if (!release && OPERATION === 'stage-first' && registry) {
+            throw new Error('The npm package already exists. Use the registered trusted publisher.')
+          }
+          if (!registry && OPERATION === 'publish') {
+            throw new Error('Approve the first staged release before publishing with Trusted Publishing.')
+          }
+          if (release) console.log('The verified archive is already published. Recover release metadata without republishing.')
+          appendFileSync(GITHUB_OUTPUT, `missing=${!release}\n`)
+          JS
+      - name: Stage the first release for npm-owner approval
+        if: inputs.operation == 'stage-first' && steps.registry.outputs.missing == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_STAGE_TOKEN }}
+          ARCHIVE: ${{ runner.temp }}/access-release/access-suite.tgz
+        run: |
+          test -n "$NODE_AUTH_TOKEN"
+          npm stage publish "$ARCHIVE" --access public --provenance --ignore-scripts
+      - name: Publish using npm Trusted Publishing
+        if: inputs.operation == 'publish' && steps.registry.outputs.missing == 'true'
+        env:
+          ARCHIVE: ${{ runner.temp }}/access-release/access-suite.tgz
+        run: npm publish "$ARCHIVE" --access public --provenance --ignore-scripts
+
+  verify-publication:
+    needs: [validate, publish]
+    if: inputs.operation == 'publish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26.13.1"
+          package-manager-cache: false
+      - name: Verify the registry artifact and its provenance identity
+        env:
+          VERSION: ${{ inputs.version }}
+          SHA512: ${{ needs.validate.outputs.sha512 }}
+        run: node .github/scripts/check-npm-release.mjs @klnap/payload-access-suite "$VERSION" "$SHA512" "$GITHUB_SHA" "$GITHUB_REPOSITORY"
+
+  github-release:
+    needs: [validate, verify-publication]
+    if: inputs.operation == 'publish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: access-release
+      - name: Attach the verified npm archive to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+          SHA512: ${{ needs.validate.outputs.sha512 }}
+        run: |
+          printf '%s  access-suite.tgz\n' "$SHA512" | sha512sum -c
+          archive="klnap-payload-access-suite-$VERSION.tgz"
+          mv access-suite.tgz "$archive"
+          sha256sum "$archive" > SHA256SUMS
+          sha512sum "$archive" > SHA512SUMS
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --generate-notes "$archive" SHA256SUMS SHA512SUMS

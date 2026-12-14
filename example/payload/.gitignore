@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+.next/
+media/
+payload-types.ts
+payload-drizzle-schema.ts
+src/app/importMap.js
+.dev-build/
+*.tsbuildinfo

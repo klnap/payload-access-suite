@@ -1,0 +1,320 @@
+/*
+ * Guest pages keep Payload's field and button styles. This shell owns the
+ * viewport geometry and shared typography for every Access Suite guest route.
+ */
+.login.access-guest-login {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 32px 24px;
+  width: 100%;
+  max-width: 448px;
+  margin-inline: auto;
+}
+
+/* Login and Forgot Password use Payload's native MinimalTemplate. Let this
+   shared shell own its viewport padding and centering just like custom views. */
+.template-minimal:has(.access-guest-login) {
+  box-sizing: border-box;
+  padding: 0;
+}
+
+@supports (min-height: 100dvh) {
+  .login.access-guest-login,
+  .template-minimal:has(.access-guest-login) {
+    min-height: 100dvh;
+  }
+}
+
+.access-guest-content {
+  display: flex;
+  width: 100%;
+  max-width: 400px;
+  flex-direction: column;
+  margin: auto;
+}
+
+.login.access-guest-login .login__brand {
+  margin-bottom: 32px;
+}
+
+.login.access-guest-login .login__brand :is(img, svg) {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  max-height: 40px;
+  height: auto;
+  margin-inline: auto;
+  object-fit: contain;
+}
+
+.access-guest-login .login__form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+}
+
+.access-guest-login .login__form__inputWrap {
+  gap: 20px;
+  margin-bottom: 0;
+}
+
+.access-guest-login .field-label {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  padding-bottom: 6px;
+}
+
+.access-guest-login :is(.field-description, .field-error, .access-guest-helper) {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.access-guest-login .access-guest-helper {
+  margin: 6px 0 0;
+}
+
+.access-guest-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.access-guest-page__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 28px;
+}
+
+.access-guest-page__description {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 21px;
+}
+
+.access-guest-page__back {
+  display: block;
+  width: fit-content;
+  margin: 16px auto 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--theme-elevation-700);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.access-guest-page__back:hover,
+.access-guest-page__back:focus-visible {
+  color: var(--theme-text);
+}
+
+.access-guest-page__back:focus-visible {
+  outline: var(--accessibility-outline);
+  outline-offset: var(--accessibility-outline-offset);
+}
+
+.access-guest-login .access-password-input-slot {
+  position: relative;
+}
+
+.access-guest-login .access-password-input-slot input {
+  padding-inline-end: 2.75rem;
+}
+
+.access-guest-login .access-password-reveal {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 0.55rem;
+  z-index: 1;
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  transform: translateY(-50%);
+}
+
+.access-guest-login .access-password-reveal svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.access-guest-login .access-otp-code-field {
+  width: 100%;
+}
+
+.access-guest-login .access-otp-code-field__grid {
+  display: grid;
+  width: 100%;
+  gap: 0.5rem;
+}
+
+@media (min-width: 40rem) {
+  .access-guest-login .access-otp-code-field__grid {
+    gap: 0.75rem;
+  }
+}
+
+.access-guest-login .access-otp-code-field__cell {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--base);
+  aspect-ratio: 1;
+  justify-self: center;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-input-bg);
+  color: var(--theme-elevation-800);
+  font-family: var(--font-body);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 100ms cubic-bezier(0, 0.2, 0.2, 1);
+}
+
+.access-guest-login .access-otp-code-field__cell:focus-visible {
+  border-color: var(--theme-elevation-800);
+  outline: var(--accessibility-outline);
+  outline-offset: var(--accessibility-outline-offset);
+}
+
+.access-guest-login .access-otp-code-field__cell:disabled {
+  background: var(--theme-elevation-100);
+  color: var(--theme-elevation-500);
+  cursor: not-allowed;
+}
+
+.access-guest-login .access-otp-code-field__cell::selection {
+  background: transparent;
+}
+
+.access-guest-login .access-guest-actions {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+
+.access-guest-login .access-guest-actions .form-submit {
+  width: 100%;
+}
+
+.access-guest-login .access-guest-actions .form-submit .btn {
+  width: 100%;
+}
+
+.access-guest-login .access-otp-resend {
+  min-height: 1.5em;
+  color: var(--theme-elevation-700);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.access-guest-login .access-otp-resend-label {
+  font-variant-numeric: tabular-nums;
+}
+
+.access-guest-login .access-otp-resend-action {
+  color: var(--theme-text);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.access-guest-login .access-otp-resend-action:hover {
+  color: var(--theme-elevation-600);
+}
+
+.access-guest-login .access-otp-resend-action:focus-visible {
+  outline: var(--accessibility-outline);
+  outline-offset: var(--accessibility-outline-offset);
+}
+
+.access-guest-login .access-guest-ready-actions,
+.access-guest-login .access-generated-password-field__row,
+.access-guest-login .access-generated-password-field__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--base);
+}
+
+.access-guest-login .access-guest-ready-actions {
+  flex-direction: column;
+}
+
+.access-guest-login .access-generated-password-field__row {
+  min-width: 0;
+}
+
+.access-guest-login .access-generated-password-field__value {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.access-auth-icon-action {
+  flex-shrink: 0;
+}
+
+.access-guest-theme-toggle {
+  position: fixed;
+  top: 16px;
+  inset-inline-end: 16px;
+  z-index: 50;
+  display: flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--theme-elevation-500);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.access-guest-theme-toggle:hover {
+  color: var(--theme-text);
+}
+
+.access-guest-theme-toggle__icon {
+  display: block;
+  width: 1em;
+  height: 1em;
+}
+
+.access-guest-sr-only {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  border: 0;
+  padding: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 40rem) {
+  .login.access-guest-login {
+    padding-block: 24px;
+  }
+}

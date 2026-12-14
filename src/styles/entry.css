@@ -1,0 +1,5 @@
+@import "tailwindcss";
+
+@import "../admin/styles/admin-shell.css";
+
+@source "../**/*.js";

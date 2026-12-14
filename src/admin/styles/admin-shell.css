@@ -1,0 +1,439 @@
+/* biome-ignore-all lint/complexity/noImportantStyles: Access Suite admin shell overrides Payload admin layout. */
+/* biome-ignore-all lint/style/noDescendingSpecificity: Selectors target distinct admin pages/containers; reordering would not change the cascade. */
+
+/*
+ * Payload admin shell hooks only — no component BEM.
+ * Component UI: Tailwind in TSX; guest layout in `admin/guest/guest.styles.ts`.
+ */
+/*
+ * Pinned to the bottom edge of `.nav` (sticky, positioned), spanning the full sidebar width.
+ * `.nav` reserves room for it at the bottom so the sidebar list does not run under it.
+ */
+.nav:has(.access-user-footer-shell) {
+  --nav-padding-block-end: 4.5rem;
+}
+
+.access-user-footer-shell {
+  --access-footer-name-line-height: 18px;
+  --access-footer-email-line-height: 1rem;
+  --access-footer-identity-gap: 0.25rem;
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 1;
+  width: auto;
+  border-block-start: 1px solid var(--theme-elevation-100);
+  padding: 0;
+}
+
+/* Hide Payload's default sidebar logout icon; the user footer owns logout. */
+.nav__log-out {
+  display: none !important;
+}
+
+.access-user-footer-trigger {
+  border-radius: 0;
+  /* Vertical padding sits on the trigger so its hover fill reaches the divider and the sidebar bottom. */
+  padding-block: calc(var(--base) * 0.9);
+  padding-inline: calc(var(--base) * 0.5);
+}
+
+/* Popup spans the sidebar edge to edge, matching the trigger and divider. */
+.access-user-footer-popup {
+  border-inline-width: 0;
+  /* Base UI places the popup 5px right of the trigger edge (measured: trigger left 0, popup left 5). */
+  margin-inline-start: -5px;
+}
+
+.access-user-footer-trigger:focus-visible {
+  outline: 2px solid var(--theme-success-400);
+  outline-offset: -2px;
+}
+
+.access-user-footer-identity {
+  gap: var(--access-footer-identity-gap);
+}
+
+.access-user-footer-name {
+  line-height: var(--access-footer-name-line-height);
+}
+
+.access-user-footer-email {
+  line-height: var(--access-footer-email-line-height);
+}
+
+.access-user-avatar-mark--footer {
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  inline-size: calc(
+    var(--access-footer-name-line-height) +
+    var(--access-footer-email-line-height) +
+    var(--access-footer-identity-gap) -
+    6px
+  );
+  block-size: calc(
+    var(--access-footer-name-line-height) +
+    var(--access-footer-email-line-height) +
+    var(--access-footer-identity-gap) -
+    6px
+  );
+  box-shadow:
+    0 0 0 2px var(--theme-bg),
+    0 0 0 3px var(--theme-elevation-150);
+}
+
+.access-user-avatar-letter--footer {
+  font-size: 1.2rem;
+}
+
+.access-user-footer-avatar-image {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.access-user-admin-tabs {
+  margin-top: 0;
+}
+
+.collection-edit.access-account-edit
+  .field-type.access-user-admin-tabs.tabs-field
+  > .tabs-field__content-wrap {
+  padding-top: calc(var(--base) * 1.5);
+}
+
+/* Role edit — identity row, matrix tabs, users list (page scroll, full width) */
+.collection-edit--roles.collection-edit .collection-edit__main,
+.collection-edit--roles.collection-edit .collection-edit__main-wrapper {
+  max-width: none;
+}
+
+.collection-edit--roles .document-fields__sidebar {
+  display: none;
+}
+
+.collection-edit--roles .document-fields,
+.collection-edit--roles .document-fields__main,
+.collection-edit--roles .document-fields__edit.gutter {
+  max-width: none;
+  width: 100%;
+}
+
+.collection-edit--roles .document-fields__main {
+  min-width: 0;
+}
+
+.collection-edit--roles .field-type.row-field.access-role-identity-row {
+  max-width: none;
+  width: 100%;
+}
+
+.collection-edit--roles .access-role-identity-row > .row__fields {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: calc(var(--base) * 1.1);
+  align-items: end;
+  margin-inline: 0;
+  /* 32px between Name and Description. */
+  margin-block-end: 32px;
+  width: 100%;
+}
+
+.collection-edit--roles .access-role-identity-row > .row__fields > .field-type {
+  margin: 0 !important;
+  max-width: none !important;
+  width: 100% !important;
+}
+
+@media (max-width: 768px) {
+  .collection-edit--roles .access-role-identity-row > .row__fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--base) * 0.75);
+  }
+}
+
+.collection-edit--roles .tabs-field.access-role-perms-tabs {
+  border-top: 0;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.collection-edit--roles .access-role-perms-tabs > .tabs-field__tabs-wrap {
+  margin-bottom: calc(var(--base) * 0.5);
+}
+
+.collection-edit--roles .access-role-perms-tabs > .tabs-field__content-wrap {
+  max-height: none;
+  max-width: 100%;
+  min-width: 0;
+  overflow: visible;
+  padding-top: calc(var(--base) * 0.65);
+  padding-bottom: calc(var(--base) * 1.5);
+  width: 100%;
+}
+
+.collection-edit--roles .field-type.access-role-matrix-field {
+  margin-block: 0;
+  /* 40px between Description and the matrix header; padding moves the whole matrix as one block. */
+  padding-block: 40px 0;
+}
+
+/* Same height as Payload's native text input (40px); bottom-aligned by the identity row grid. */
+.collection-edit--roles .access-role-users-action__button {
+  block-size: 40px;
+  min-inline-size: 136px;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.collection-edit--roles .field-type.access-role-matrix-field > .field-label,
+.collection-edit--roles .access-role-matrix-field > label.field-label {
+  display: none !important;
+}
+
+.access-role-users-drawer .list-header__title-and-actions {
+  display: none;
+}
+
+.access-role-users-drawer .list-header__title {
+  display: none;
+}
+
+.access-role-users-drawer .list-drawer__header-close {
+  display: none;
+}
+
+/* Title lives in the body so it lines up with the table; Payload's header title is hidden, its close button stays. */
+.access-role-users-drawer .drawer__header__title {
+  display: none;
+}
+
+/* With the title hidden, keep the close button on the right edge like other drawers. */
+.access-role-users-drawer .drawer__header {
+  justify-content: flex-end;
+}
+
+/* 80px = measured inset of the list (search bar, table) from the body edge in the drawer. */
+.access-role-users-drawer__title {
+  margin: 0 0 calc(var(--base) * 1.25);
+  padding-inline-start: 80px;
+  font-size: 2.125rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+/* Payload's drawer stacks the header and body in one column; the body takes the height below the header. */
+.access-role-users-drawer .drawer__content-children {
+  display: flex;
+  flex-direction: column;
+}
+
+.access-role-users-drawer__body {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Native spinner centered in the body. Absolute, so the list keeps the same box and nothing shifts on load. */
+.access-role-users-drawer__loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Scales Payload's native spinner SVG to 48 × 48px; the icon keeps its own animation and path. */
+.access-role-users-drawer__loading .icon--spinner {
+  width: 48px;
+  height: 48px;
+}
+
+.access-role-users-drawer__loading .spinner {
+  color: var(--theme-text);
+}
+
+.access-role-users-drawer__error p {
+  margin-block: 0 var(--base);
+}
+
+.collection-edit--roles.collection-edit .collection-edit__main-wrapper {
+  padding-block: calc(var(--base) * 1.5);
+}
+
+.collection-list--users .list-header,
+.collection-list--invitations .list-header,
+.collection-list--roles .list-header,
+.collection-list--account .list-header {
+  align-items: flex-end;
+  column-gap: calc(var(--base) * 0.5);
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  row-gap: calc(var(--base) * 0.55);
+  width: 100%;
+}
+
+.collection-list--users .list-header__title.render-title,
+.collection-list--invitations .list-header__title.render-title,
+.collection-list--roles .list-header__title.render-title {
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  margin: 0;
+  padding-bottom: calc(var(--base) * 0.35);
+}
+
+.collection-list--users .list-header__content,
+.collection-list--invitations .list-header__content,
+.collection-list--roles .list-header__content,
+.collection-list--account .list-header__content,
+.collection-list--users .list-header__after-header-content,
+.collection-list--invitations .list-header__after-header-content,
+.collection-list--roles .list-header__after-header-content,
+.collection-list--account .list-header__after-header-content,
+.collection-list--users .collection-list__sub-header,
+.collection-list--invitations .collection-list__sub-header,
+.collection-list--roles .collection-list__sub-header,
+.collection-list--account .collection-list__sub-header,
+.collection-list--invitations .access-list {
+  display: contents;
+}
+
+.collection-list--users .list-header__title-and-actions,
+.collection-list--invitations .list-header__title-and-actions,
+.collection-list--roles .list-header__title-and-actions,
+.collection-list--account .list-header__title-and-actions {
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--base) * 0.5);
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.collection-list--invitations .access-list__invite-slot.list-header__title-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: calc(var(--base) * 0.5);
+  grid-column: 2;
+  grid-row: 1;
+  margin-bottom: 4px;
+}
+
+.collection-list--users .list-header__actions,
+.collection-list--invitations .list-header__actions,
+.collection-list--roles .list-header__actions {
+  grid-column: 4;
+  grid-row: 1;
+  margin-bottom: 4px;
+}
+
+.collection-list--users .list-header__after-header-content,
+.collection-list--invitations .list-header__after-header-content,
+.collection-list--roles .list-header__after-header-content,
+.collection-list--account .list-header__after-header-content {
+  width: 100%;
+}
+
+.collection-list--invitations .collection-list__sub-header,
+.collection-list--roles .collection-list__sub-header,
+.collection-list--users .collection-list__sub-header,
+.collection-list--account .collection-list__sub-header {
+  flex-basis: 100%;
+  margin-top: 0;
+  padding-top: 0;
+  width: 100%;
+}
+
+.collection-edit.access-account-edit .access-account-change-password .field-type__wrap input {
+  width: 100%;
+}
+
+.access-list {
+  width: 100%;
+}
+
+.access-user-admin-tabs .tabs-field__tab-button,
+.access-user-admin-tabs .tabs-field__tab-button:hover,
+.access-user-admin-tabs .tabs-field__tab-button:focus-visible {
+  text-decoration: none !important;
+}
+
+.drawer.access-invite-drawer .drawer__header {
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  margin-top: calc(var(--base) * 1.2);
+  margin-bottom: 0;
+}
+
+.drawer.access-invite-drawer .drawer__header__title {
+  align-self: flex-start;
+  flex-grow: 0;
+  width: 100%;
+}
+
+.drawer.access-invite-drawer .drawer__content,
+.drawer.access-account-password-drawer .drawer__content {
+  width: min(42rem, calc(100% - var(--gutter-h))) !important;
+  max-width: min(42rem, calc(100% - var(--gutter-h))) !important;
+}
+
+.access-account-password-field__label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--base);
+}
+
+.access-account-password-field__label .field-label {
+  margin-bottom: 0;
+}
+
+.access-account-password-drawer .access-account-password-field .field-type__wrap input {
+  padding-inline-end: calc(var(--base) * 3);
+}
+
+.access-account-password-drawer .access-account-password-field__reveal {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: calc(var(--base) * 0.35);
+  z-index: 1;
+  display: flex;
+  width: calc(var(--base) * 2);
+  height: calc(var(--base) * 2);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+}
+
+.access-account-password-drawer .access-account-password-field__reveal svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 768px) {
+  .collection-list--users .collection-list__tables,
+  .collection-list--invitations .collection-list__tables,
+  .collection-list--roles .collection-list__tables {
+    overflow-x: auto;
+  }
+}
+
+/* API token creation drawer: wide enough for the full permission matrix; scrolls as one area. */
+.access-suite-api-token-drawer .drawer__content {
+  width: min(80vw, 1100px);
+  max-width: 100vw;
+}
+
+.access-suite-api-token-drawer .drawer__content > * {
+  overflow-y: auto;
+}

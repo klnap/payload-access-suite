@@ -1,0 +1,194 @@
+{
+  "name": "@klnap/payload-access-suite",
+  "version": "0.1.0",
+  "description": "Identity and access management for Payload CMS.",
+  "license": "MIT",
+  "author": "klnap",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/klnap/payload-access-suite.git"
+  },
+  "homepage": "https://github.com/klnap/payload-access-suite#readme",
+  "bugs": {
+    "url": "https://github.com/klnap/payload-access-suite/issues"
+  },
+  "type": "module",
+  "workspaces": [
+    ".",
+    "example/payload"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/exports/index.d.ts",
+      "import": "./dist/exports/index.js",
+      "default": "./dist/exports/index.js"
+    },
+    "./client": {
+      "types": "./dist/exports/client.d.ts",
+      "import": "./dist/exports/client.js",
+      "default": "./dist/exports/client.js"
+    },
+    "./rsc": {
+      "types": "./dist/exports/rsc.d.ts",
+      "import": "./dist/exports/rsc.js",
+      "default": "./dist/exports/rsc.js"
+    },
+    "./email": {
+      "types": "./dist/exports/email.d.ts",
+      "import": "./dist/exports/email.js",
+      "default": "./dist/exports/email.js"
+    },
+    "./i18n": {
+      "types": "./dist/exports/i18n.d.ts",
+      "import": "./dist/exports/i18n.js",
+      "default": "./dist/exports/i18n.js"
+    },
+    "./paths": {
+      "types": "./dist/exports/paths.d.ts",
+      "import": "./dist/exports/paths.js",
+      "default": "./dist/exports/paths.js"
+    },
+    "./styles/entry.css": "./dist/styles/entry.css",
+    "./styles/admin.css": "./dist/admin/styles/admin.css",
+    "./styles/tailwind.css": "./dist/styles/tailwind.css",
+    "./email/preview-mocks": {
+      "types": "./dist/exports/email/preview-mocks.d.ts",
+      "import": "./dist/exports/email/preview-mocks.js",
+      "default": "./dist/exports/email/preview-mocks.js"
+    },
+    "./email/templates/invitation": {
+      "types": "./dist/exports/email/templates/invitation-email.d.ts",
+      "import": "./dist/exports/email/templates/invitation-email.js",
+      "default": "./dist/exports/email/templates/invitation-email.js"
+    },
+    "./email/templates/login-otp": {
+      "types": "./dist/exports/email/templates/login-otp-email.d.ts",
+      "import": "./dist/exports/email/templates/login-otp-email.js",
+      "default": "./dist/exports/email/templates/login-otp-email.js"
+    },
+    "./email/templates/reset-password": {
+      "types": "./dist/exports/email/templates/reset-password-email.d.ts",
+      "import": "./dist/exports/email/templates/reset-password-email.js",
+      "default": "./dist/exports/email/templates/reset-password-email.js"
+    },
+    "./email/templates/set-password": {
+      "types": "./dist/exports/email/templates/set-password-email.d.ts",
+      "import": "./dist/exports/email/templates/set-password-email.js",
+      "default": "./dist/exports/email/templates/set-password-email.js"
+    }
+  },
+  "files": [
+    "bin",
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "dist/**/*.css",
+    "README.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "bin": {
+    "payload-access-suite": "./bin/payload-access-suite.mjs"
+  },
+  "scripts": {
+    "dev": "bun example/payload/scripts/dev.mjs",
+    "db:up": "bun example/payload/scripts/dev.mjs --db-only",
+    "db:down": "bun example/payload/scripts/dev.mjs --db-down",
+    "create-super-admin": "bun ./bin/payload-access-suite.mjs create-super-admin",
+    "knip": "knip",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:types": "tsc -p tsconfig.public-api.json --noEmit",
+    "test": "bun scripts/run-test-profile.mjs unit",
+    "test:int": "env -u PAS_TEST_DATABASE_URL bun scripts/with-ephemeral-postgres.mjs scripts/ephemeral-postgres.config.mjs -- bun scripts/run-test-profile.mjs integration",
+    "test:runtime": "env -u PAS_TEST_DATABASE_URL bun scripts/with-ephemeral-postgres.mjs scripts/ephemeral-postgres.config.mjs -- bash tests/fixtures/admin-host/run.sh",
+    "test:e2e": "playwright test",
+    "test:host-regression": "bun ./scripts/host-regression/suites/regression.mjs",
+    "check:exports": "bun run scripts/check-exports.ts",
+    "check:component-exports": "bun run scripts/check-payload-component-exports.ts",
+    "check:host-import-map": "bun run scripts/check-host-import-map.ts",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "lint:oxlint": "oxlint --config .oxlintrc.json --deny-warnings --no-error-on-unmatched-pattern",
+    "check:release": "bun pm pack --dry-run && bun run check:exports",
+    "verify:package": "publint --strict && attw --profile esm-only --pack . --exclude-entrypoints './styles/entry.css' './styles/admin.css' './styles/tailwind.css'",
+    "build:styles": "tailwindcss -i ./src/styles/utilities.entry.css -o ./src/styles/tailwind.css --minify",
+    "prepack": "bun run clean && bun run build:styles && bun run build:dist",
+    "prepublishOnly": "bun run build:styles",
+    "email:render-preview": "bun scripts/render-email-previews.ts",
+    "email:dev": "email dev --dir ./src/exports/email/templates --port 4101",
+    "build": "bun run build:dist",
+    "build:dist": "bun scripts/build-dist.mjs",
+    "clean": "bun scripts/clean-dist.mjs",
+    "test:security": "bun scripts/run-test-profile.mjs security",
+    "test:architecture": "bun scripts/run-test-profile.mjs architecture",
+    "test:tooling": "bun scripts/run-test-profile.mjs tooling",
+    "test:bench": "bun scripts/run-test-profile.mjs bench",
+    "changeset": "changeset"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@better-auth/core": "1.7.29",
+    "@react-email/components": "^1.0.12",
+    "@react-email/render": "^2.3.1",
+    "better-auth": "1.7.29",
+    "pg": "^8.23.1",
+    "server-only": "^0.0.1",
+    "tailwind-variants": "^4.1.0",
+    "uuid": "^14.0.3",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@payloadcms/db-postgres": ">=3.94.1 <4",
+    "@payloadcms/next": ">=3.94.1 <4",
+    "@payloadcms/translations": ">=3.94.1 <4",
+    "@payloadcms/ui": ">=3.94.1 <4",
+    "drizzle-orm": ">=0.45.2 <0.46",
+    "next": ">=16.4.5 <17",
+    "payload": ">=3.94.1 <4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@payloadcms/db-postgres": "3.94.2",
+    "@payloadcms/email-nodemailer": "3.94.2",
+    "@payloadcms/graphql": "3.94.2",
+    "@payloadcms/next": "3.94.2",
+    "@payloadcms/richtext-lexical": "3.94.2",
+    "@payloadcms/translations": "3.94.2",
+    "@payloadcms/ui": "3.94.2",
+    "@arethetypeswrong/cli": "0.18.5",
+    "@playwright/test": "^1.65.1",
+    "@swc/core": "1.16.22",
+    "@tailwindcss/cli": "^4.3.5",
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "knip": "6.49.0",
+    "publint": "0.3.25",
+    "dependency-cruiser": "^18.9.0",
+    "drizzle-orm": "0.45.2",
+    "next": "16.4.6",
+    "oxlint": "1.95.0",
+    "payload": "3.94.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-email": "^6.11.17",
+    "tailwindcss": "^4.3.5",
+    "tsc-alias": "^1.9.12",
+    "typescript": "7.0.2",
+    "@changesets/cli": "3.0.3"
+  },
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1"
+  },
+  "packageManager": "bun@1.4.4",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "main": "./dist/exports/index.js",
+  "types": "./dist/exports/index.d.ts"
+}

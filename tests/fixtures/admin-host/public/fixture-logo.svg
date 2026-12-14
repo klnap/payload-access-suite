@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 40" role="img" aria-labelledby="title">
+  <title id="title">Fixture brand</title>
+  <rect width="240" height="40" rx="8" fill="#015185" />
+  <text x="16" y="26" fill="#fff" font-family="sans-serif" font-size="18">Fixture brand</text>
+</svg>

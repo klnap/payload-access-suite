@@ -1,0 +1,26 @@
+{
+  "name": "access-runtime-fixture",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@klnap/payload-access-suite": "file:./access-suite.tgz",
+    "@payloadcms/db-postgres": "3.94.2",
+    "@payloadcms/email-nodemailer": "3.94.2",
+    "@payloadcms/next": "3.94.2",
+    "@payloadcms/richtext-lexical": "3.94.2",
+    "@payloadcms/translations": "3.94.2",
+    "@payloadcms/ui": "3.94.2",
+    "drizzle-orm": "0.45.2",
+    "next": "16.4.6",
+    "payload": "3.94.2",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}

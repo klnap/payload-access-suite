@@ -1,0 +1,28 @@
+name: pas-playground
+services:
+  postgres:
+    image: postgres:16.16-alpine3.24
+    environment:
+      POSTGRES_DB: pas_playground
+      POSTGRES_USER: pas_playground
+      POSTGRES_PASSWORD: ${PAS_PLAYGROUND_DB_PASSWORD:?Run bun dev to initialize .env}
+    ports:
+      - "127.0.0.1:${PAS_PLAYGROUND_DB_PORT:-55434}:5432"
+    volumes:
+      - pas_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pas_playground -d pas_playground"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    environment:
+      MP_DISABLE_VERSION_CHECK: 1
+      MP_MAX_MESSAGES: 100
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+volumes:
+  pas_postgres_data:

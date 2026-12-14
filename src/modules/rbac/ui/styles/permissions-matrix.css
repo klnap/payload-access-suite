@@ -1,0 +1,218 @@
+/*
+ * Role permissions matrix styles (scoped under .access-permissions-matrix).
+ */
+
+.access-permissions-matrix {
+  --access-matrix-inset-x: 16px;
+  --access-matrix-inset-y: calc(var(--base) * 0.5);
+}
+
+.access-permissions-matrix .access-matrix-heads-inner {
+  padding-inline: var(--access-matrix-inset-x);
+}
+
+.access-permissions-matrix .access-matrix-heads-band {
+  /* Opaque so scrolling rows never bleed through the sticky operation header. */
+  background: var(--theme-bg);
+}
+
+.access-permissions-matrix .access-matrix-heads-band > .access-matrix-heads-scroll {
+  position: relative;
+  z-index: 2;
+}
+
+.access-permissions-matrix .access-matrix-category {
+  display: flex;
+  flex-direction: column;
+}
+
+/*
+ * Divider between categories: 40px above (after the last resource) and 40px below (before the heading).
+ * Negative inline margin reaches the matrix gutter, so it matches the operation header separator.
+ */
+.access-permissions-matrix .access-matrix-category-divider {
+  block-size: 1px;
+  margin-block: 40px 32px;
+  margin-inline: calc(var(--gutter-h) * -1);
+  background: var(--theme-elevation-50);
+}
+
+/* 24px from a category heading to its first resource. Typography: 22px / 600 / 28px line height. */
+.access-permissions-matrix .access-matrix-category-title {
+  margin: 0 0 20px;
+  color: var(--theme-text);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 26px;
+  text-transform: none;
+}
+
+.access-permissions-matrix .access-matrix-card {
+  background: var(--theme-elevation-0);
+  border-radius: var(--style-radius-m);
+  /* Clips full-width row surfaces to the rounded corners. */
+  overflow: hidden;
+  /* Inset outline, not border: a border would shrink the rows and misalign them with the header row. */
+  /* Outline, not border or shadow: a 1px frame that takes no layout space. */
+  outline: 1px solid var(--theme-elevation-50);
+  outline-offset: -1px;
+}
+
+/* Spacing between top-level resource cards inside a category (kept from the former flex gap). */
+.access-permissions-matrix .access-matrix-category > .access-matrix-card + .access-matrix-card {
+  margin-block-start: 16px;
+}
+
+/*
+ * Row geometry: every row (entity header, presentational tab, group, field, nested field) is one
+ * full-width surface. The surface owns the hover background and the separator and has no padding.
+ * The horizontal inset lives on the grid inside it, so every row shares the same boundaries.
+ */
+.access-permissions-matrix .access-matrix-row {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.access-permissions-matrix .access-matrix-row-grid {
+  box-sizing: border-box;
+  padding-inline: var(--access-matrix-inset-x);
+}
+
+/* One 1px separator at the top of each row. The entity header has none: its card edge is the boundary. */
+.access-permissions-matrix .access-matrix-row::before {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 1px;
+  background: var(--theme-elevation-50);
+  content: "";
+  pointer-events: none;
+}
+
+.access-permissions-matrix .access-matrix-header::before {
+  display: none;
+}
+
+/* Only the row under the pointer is highlighted: a surface contains its own grid, never its children. */
+.access-permissions-matrix .access-matrix-row:hover {
+  background: var(--theme-elevation-50);
+}
+
+.access-permissions-matrix .access-matrix-row--expandable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.access-permissions-matrix .access-matrix-row:has(:focus-visible) {
+  outline: 2px solid var(--theme-success-400);
+  outline-offset: -2px;
+}
+
+.access-permissions-matrix .access-matrix-header {
+  /* Resource header: one step above the card surface and its rows, so it reads as the top level. */
+  background: var(--theme-elevation-50);
+}
+
+.access-permissions-matrix .access-matrix-header:hover {
+  background: var(--theme-elevation-100);
+}
+
+.access-permissions-matrix .access-matrix-header > .access-matrix-row-grid {
+  min-height: 58px;
+  padding-block: var(--access-matrix-inset-y);
+}
+
+.access-permissions-matrix .access-matrix-tree-row > .access-matrix-row-grid {
+  min-height: 42px;
+}
+
+.access-permissions-matrix .access-matrix-tree-parent > .access-matrix-row-grid {
+  min-height: 44px;
+}
+
+.access-permissions-matrix .access-matrix-tree-structural > .access-matrix-row-grid {
+  min-height: 48px;
+}
+
+/* Bulk-selection and permission checkboxes share one visible size. */
+.access-permissions-matrix .access-matrix-content {
+  padding: 0 0 var(--access-matrix-inset-y);
+}
+
+.access-permissions-matrix .access-matrix-content[hidden] {
+  display: none;
+}
+
+.access-permissions-matrix .access-matrix-checkbox {
+  margin: 0;
+}
+
+/* One chevron control for entity headers and nested rows: 24px track, so every label starts at the same x. */
+.access-permissions-matrix .access-matrix-tree-toggle,
+.access-permissions-matrix .access-matrix-tree-toggle-spacer {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  block-size: 32px;
+  inline-size: 32px;
+  /* 10px gap between chevron and label; the spacer keeps label alignment on rows without a chevron. */
+  margin-inline-end: 10px;
+}
+
+.access-permissions-matrix .access-matrix-tree-toggle .icon--chevron {
+  width: 16px;
+  height: 16px;
+}
+
+.access-permissions-matrix .access-matrix-tree-toggle {
+  padding: 0;
+  border: 0;
+  border-radius: var(--style-radius-s);
+  background: transparent;
+  color: var(--theme-elevation-500);
+  cursor: pointer;
+  user-select: none;
+}
+
+.access-permissions-matrix .access-matrix-tree-toggle:hover {
+  background: var(--theme-elevation-100);
+  color: var(--theme-text);
+}
+
+.access-permissions-matrix .access-matrix-tree-toggle:focus-visible {
+  outline: 2px solid var(--theme-success-400);
+  outline-offset: 0;
+}
+
+.access-permissions-matrix .access-matrix-field-tree,
+.access-permissions-matrix .access-matrix-tree-children {
+  display: flex;
+  flex-direction: column;
+}
+
+.access-permissions-matrix .access-matrix-tree-children[hidden] {
+  display: none;
+}
+
+.access-permissions-matrix .access-matrix-tree-cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* Tab headings and nested group names: 14px / 500 / 20px. Individual fields stay 14px / 400 (set in the TSX). */
+.access-permissions-matrix .access-matrix-tree-parent .row-label,
+.access-permissions-matrix .access-matrix-tree-structural .row-label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.access-permissions-matrix .access-matrix-row .row-label {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}

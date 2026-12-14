@@ -1,0 +1,7 @@
+@import "tailwindcss/theme" layer(theme);
+@import "tailwindcss/utilities" layer(utilities);
+@import "../admin/styles/guest-shell.css";
+@import "../admin/styles/admin-shell.css";
+
+@source "../**/*.{ts,tsx}";
+@source not "../**/*.css";

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://unpkg.com/knip@latest/schema.json",
+  "workspaces": {
+    ".": {
+      // Entries: the packed CLI executable, export sources not reachable
+      // from package.json by static analysis, native Payload component targets, stylesheet assets, and the fixture config.
+      "entry": [
+        "src/cli/main.ts",
+        "src/exports/email/preview-mocks.ts",
+        "src/exports/client.ts",
+        "src/exports/email.ts",
+        "src/exports/i18n.ts",
+        "src/exports/index.ts",
+        "src/exports/paths.ts",
+        "src/exports/rsc.ts",
+        // Stylesheets are package entry points (see package.json exports), not imported by TypeScript.
+        "src/admin/styles/admin.css",
+        "src/styles/tailwind.css",
+        "src/styles/entry.css",
+        "src/**/*.test.{ts,tsx}",
+        "tests/**/*.{ts,tsx}",
+        "scripts/**/*.{ts,mjs}",
+        "tests/fixtures/admin-host/payload.config.ts"
+      ],
+      "project": ["src/**/*.{ts,tsx,css}", "scripts/**/*.{ts,mjs}"]
+    }
+  },
+  // @swc/core: parser of dependency-cruiser (`parser: 'swc'`). tsc-alias: spawned by scripts/build-dist.mjs.
+  // @react-email/ui: installed on demand by the `react-email` dev server behind `email:dev`.
+  "ignoreDependencies": ["@swc/core", "tsc-alias", "@react-email/ui"]
+}

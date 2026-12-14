@@ -1,0 +1,38 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "noUncheckedIndexedAccess": true,
+    "types": ["bun"],
+    "paths": {
+      "#accessSuite/*": ["./src/*"],
+      "@klnap/payload-access-suite": ["./src/exports/index.ts"],
+      "@klnap/payload-access-suite/client": ["./src/exports/client.ts"],
+      "@klnap/payload-access-suite/rsc": ["./src/exports/rsc.ts"],
+      "@payload-config": ["./src/payload/types.d.ts"]
+    }
+  },
+  "include": ["src/**/*"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/**/*.spec.ts",
+    "src/**/*.spec.tsx",
+    "src/**/*.int.test.ts",
+    "src/**/*.int.test.tsx",
+    "src/**/*.bench.ts",
+    "src/**/tests/**"
+  ]
+}

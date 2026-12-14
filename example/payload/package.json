@@ -1,0 +1,37 @@
+{
+  "name": "payload-access-suite-playground",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun scripts/dev.mjs",
+    "db:up": "bun scripts/dev.mjs --db-only",
+    "db:down": "bun scripts/dev.mjs --db-down",
+    "db:logs": "bun scripts/compose.mjs logs -f postgres",
+    "generate:types": "PAYLOAD_CONFIG_PATH=./payload.config.ts bunx payload generate:types",
+    "generate:importmap": "PAYLOAD_CONFIG_PATH=./payload.config.ts bunx payload generate:importmap",
+    "typecheck": "bunx tsc --noEmit",
+    "seed": "bun scripts/seed.ts"
+  },
+  "dependencies": {
+    "@klnap/payload-access-suite": "link:../..",
+    "@payloadcms/db-postgres": "3.94.2",
+    "@payloadcms/email-nodemailer": "3.94.2",
+    "@payloadcms/next": "3.94.2",
+    "@payloadcms/richtext-lexical": "3.94.2",
+    "@payloadcms/translations": "3.94.2",
+    "@payloadcms/ui": "3.94.2",
+    "drizzle-orm": "0.45.2",
+    "next": "16.4.6",
+    "payload": "3.94.2",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}
