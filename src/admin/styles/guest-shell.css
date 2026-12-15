@@ -96,6 +96,7 @@
 }
 
 .access-guest-page__description {
+  overflow-wrap: anywhere;
   margin: 0;
   font-size: 14px;
   font-weight: 400;
@@ -200,10 +201,9 @@
 
 .access-otp .access-guest-page__description {
   color: var(--theme-elevation-700);
-  overflow-wrap: anywhere;
 }
 
-.access-otp .access-guest-page__description strong {
+.access-guest-page__description strong {
   color: var(--theme-text);
   font-weight: 600;
 }

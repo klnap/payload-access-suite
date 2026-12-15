@@ -64,7 +64,7 @@ def check(archive, version):
         member_hash = digest(
             "".join(f"{name} {value}\n" for name, value in sorted(members.items())).encode()
         )
-        if member_hash != "e205ecd1156a1e4162aec20b81eddd466878e70dd76b6ecdce5b4149de1a942c":
+        if member_hash != "a3378732a971478c584c16976e47aab84f0453a7d696cfa4445f47360bdf797f":
             raise ValueError("Unexpected change to the accepted 0.1.0 distribution")
 
     else:

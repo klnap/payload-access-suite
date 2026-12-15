@@ -7,7 +7,7 @@ import { useAccessSuiteTranslation } from '../../../../shared/i18n/use-access-su
 import { ACCESS_SUITE_AUTH_ROUTES } from '../../../../shared/paths/auth-routes'
 import { offerBrowserPasswordSave } from '../../../../shared/ui/guest/browser-credential-save'
 import { GuestPage } from '../../../../shared/ui/guest/guest-page'
-import { guestForm, guestFormInputWrap } from '../../../../shared/ui/guest/guest-payload-form'
+import { guestForm } from '../../../../shared/ui/guest/guest-payload-form'
 import { AccountReadyPanel } from '../../../auth/ui/index'
 import { markInviteAccepted } from '../hooks/invite-accept-token-storage'
 import { InviteAcceptInvalidPanel } from './invite-accept-invalid-panel'
@@ -106,31 +106,22 @@ export function InviteAcceptForm({
         <GuestPage.Title>{inviteTitle}</GuestPage.Title>
         <GuestPage.Description>
           {t('accessSuite:views:inviteAccept:description')}
+          <br />
+          <strong>
+            <bdi>{email}</bdi>
+          </strong>
         </GuestPage.Description>
       </GuestPage.Header>
       <GuestPage.Content>
         <form className={guestForm} onSubmit={(e) => void onActivate(e)}>
-          <div className={guestFormInputWrap}>
-            <div className='field-type email'>
-              <label className='field-label' htmlFor='field-email'>
-                {t('accessSuite:rbac:fieldEmail')}
-              </label>
-              <div className='field-type__wrap'>
-                <input
-                  aria-readonly='true'
-                  autoComplete='username'
-                  id='field-email'
-                  name='username'
-                  readOnly
-                  tabIndex={-1}
-                  type='email'
-                  value={email}
-                />
-              </div>
-            </div>
-          </div>
           <div className='form-submit'>
-            <Button buttonStyle='primary' disabled={pending} size='large' type='submit'>
+            <Button
+              buttonStyle='primary'
+              disabled={pending}
+              margin={false}
+              size='large'
+              type='submit'
+            >
               {pending
                 ? t('accessSuite:views:inviteAccept:activating')
                 : acceptError === 'retry'
