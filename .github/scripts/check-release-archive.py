@@ -1,4 +1,4 @@
-"""Check packed identity and enforce the accepted distribution for the first release."""
+"""Check packed identity and enforce the accepted distribution for each release."""
 
 import hashlib
 import json
@@ -9,6 +9,14 @@ import tarfile
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+
+PINS = {
+    "0.1.0": (
+        "498c37d6373a8d0de30f691881e1bb189bed1716ac637f23ba8d7fc1b108afca",
+        "a3378732a971478c584c16976e47aab84f0453a7d696cfa4445f47360bdf797f",
+    ),
+}
 
 
 def check(archive, version):
@@ -55,23 +63,18 @@ def check(archive, version):
         if manifest["workspaces"].pop(0) != ".":
             raise ValueError("Missing publishable root in the Changesets workspace")
 
-        # Canonicalized manifest and member hashes from the reviewed 0.1.0 distribution.
-        manifest_hash = digest(json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode())
-        if manifest_hash != "498c37d6373a8d0de30f691881e1bb189bed1716ac637f23ba8d7fc1b108afca":
-            raise ValueError("Unexpected change to the accepted 0.1.0 manifest")
-
-        del members["package/package.json"]
-        member_hash = digest(
-            "".join(f"{name} {value}\n" for name, value in sorted(members.items())).encode()
-        )
-        if member_hash != "a3378732a971478c584c16976e47aab84f0453a7d696cfa4445f47360bdf797f":
-            raise ValueError("Unexpected change to the accepted 0.1.0 distribution")
-
-    else:
-        # No reviewed distribution exists for this version: fail closed rather than accept unpinned content.
+    manifest_hash = digest(json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode())
+    del members["package/package.json"]
+    member_hash = digest(
+        "".join(f"{name} {value}\n" for name, value in sorted(members.items())).encode()
+    )
+    if version not in PINS:
         raise ValueError(
-            f"No pinned distribution for version {version}; review the archive against the previous one, then pin it"
+            f"No pinned distribution for {version}. Review all changes before adding pins. "
+            f"Manifest: {manifest_hash}, members: {member_hash}"
         )
+    if PINS[version] != (manifest_hash, member_hash):
+        raise ValueError(f"Unexpected manifest or distribution for {version}")
 
     print(f"Verified packed {manifest['name']}@{version}")
 
