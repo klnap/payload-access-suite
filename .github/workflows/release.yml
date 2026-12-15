@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       operation:
-        description: Validate an archive, stage the first release, or publish with a registered trusted publisher
+        description: Validate an archive, sign the first release for staging, or publish with a registered trusted publisher
         required: true
         type: choice
         default: validate
@@ -152,14 +152,33 @@ jobs:
           if (release) console.log('The verified archive is already published. Recover release metadata without republishing.')
           appendFileSync(GITHUB_OUTPUT, `missing=${!release}\n`)
           JS
-      - name: Stage the first release for npm-owner approval
+      - name: Sign the qualified archive for authenticated maintainer staging
         if: inputs.operation == 'stage-first' && steps.registry.outputs.missing == 'true'
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_STAGE_TOKEN }}
-          ARCHIVE: ${{ runner.temp }}/access-release/access-suite.tgz
+          SHA512: ${{ needs.validate.outputs.sha512 }}
+          VERSION: ${{ inputs.version }}
         run: |
-          test -n "$NODE_AUTH_TOKEN"
-          npm stage publish "$ARCHIVE" --access public --provenance --ignore-scripts
+          # Use the same signer and package URL as npm stage publish --provenance.
+          node - "$(npm root -g)/npm" "$RUNNER_TEMP/access-suite.sigstore" <<'JS'
+          const npmRequire = require('node:module').createRequire(process.argv[2] + '/package.json')
+          const { generateProvenance, verifyProvenance } = npmRequire('./node_modules/libnpmpublish/lib/provenance.js')
+          const name = npmRequire('npm-package-arg').toPurl('@klnap/payload-access-suite@' + process.env.VERSION)
+          const subject = { name, digest: { sha512: process.env.SHA512 } }
+          const file = process.argv[3]
+          async function sign() {
+            const bundle = await generateProvenance([subject], {})
+            require('node:fs').writeFileSync(file, JSON.stringify(bundle), { flag: 'wx' })
+            await verifyProvenance(subject, file)
+          }
+          sign().catch(error => { console.error(error.message); process.exitCode = 1 })
+          JS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.operation == 'stage-first' && steps.registry.outputs.missing == 'true'
+        with:
+          name: access-provenance
+          path: ${{ runner.temp }}/access-suite.sigstore
+          if-no-files-found: error
+          retention-days: 30
       - name: Publish using npm Trusted Publishing
         if: inputs.operation == 'publish' && steps.registry.outputs.missing == 'true'
         env:
@@ -210,4 +229,22 @@ jobs:
           mv access-suite.tgz "$archive"
           sha256sum "$archive" > SHA256SUMS
           sha512sum "$archive" > SHA512SUMS
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --generate-notes "$archive" SHA256SUMS SHA512SUMS
+          notes=(--generate-notes)
+          if [[ "$VERSION" == 0.1.0 ]]; then
+            cat > release-notes.md <<'NOTES'
+          Identity and access management for Payload CMS, built on Payload and Better Auth.
+
+          - **Authentication** supports email and password, optional email OTP, trusted devices and password recovery.
+          - **Account** provides profile, password and personal session management.
+          - **Users** supports provisioning, multiple roles and activation controls.
+          - **Roles and permissions** combines native Payload access policies with granular field, Blocks and publishing permissions and safe delegation.
+          - **Invitations** provides role-based onboarding with expiring, single-use links, resend and revocation.
+          - **Sessions** provides device visibility and session revocation.
+          - **API tokens** supports independent machine permissions, expiration, rotation and revocation.
+          - **Super Admin** protects system membership and the last active administrator.
+
+          [Installation and compatibility](https://github.com/klnap/payload-access-suite/blob/v0.1.0/README.md) · [npm](https://www.npmjs.com/package/@klnap/payload-access-suite/v/0.1.0)
+          NOTES
+            notes=(--notes-file release-notes.md)
+          fi
+          gh release create "v$VERSION" --target "$GITHUB_SHA" "${notes[@]}" "$archive" SHA256SUMS SHA512SUMS
