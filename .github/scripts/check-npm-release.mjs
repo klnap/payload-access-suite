@@ -47,7 +47,7 @@ for (let attempt = 0; attempt < 30; attempt++) {
           statement.predicateType === 'https://slsa.dev/provenance/v1' &&
           statement.subject?.some(
             (subject) =>
-              subject.name === `pkg:npm/${name.replace('@', '%40')}@${version}` &&
+              subject.name === `pkg:npm/${name.replaceAll('@', '%40')}@${version}` &&
               subject.digest?.sha512 === sha512
           ) &&
           build?.resolvedDependencies?.some(
