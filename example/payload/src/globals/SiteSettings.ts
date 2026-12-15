@@ -15,5 +15,5 @@ export const SiteSettings: GlobalConfig = {
       ],
     },
   ],
-  custom: { accessSuite: { category: 'settings', title: 'Site configuration' } },
+  custom: { accessSuite: { category: 'settings' } },
 }

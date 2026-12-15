@@ -71,5 +71,5 @@ export const Projects: CollectionConfig = {
       ],
     },
   ],
-  custom: { accessSuite: { category: 'projects', title: 'Project portfolio' } },
+  custom: { accessSuite: { category: 'projects' } },
 }

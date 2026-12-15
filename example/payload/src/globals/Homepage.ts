@@ -15,5 +15,5 @@ export const Homepage: GlobalConfig = {
       ],
     },
   ],
-  custom: { accessSuite: { category: 'content', title: 'Homepage' } },
+  custom: { accessSuite: { category: 'content' } },
 }

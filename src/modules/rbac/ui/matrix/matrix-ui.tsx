@@ -25,7 +25,7 @@ const componentStyles = tv({
   slots: {
     entityBadge: [
       'inline-flex shrink-0 items-center rounded-[var(--style-radius-s)] border border-[var(--theme-elevation-150)]',
-      'px-2 py-[3px] text-[10px] font-normal uppercase leading-[14px]',
+      'px-[5px] py-px text-[9px] font-normal uppercase leading-[12px]',
       'ms-[8px] text-[var(--theme-elevation-700)]',
     ],
     opCheckbox: ['flex shrink-0 items-center justify-center leading-none'],

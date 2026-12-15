@@ -172,6 +172,8 @@ test('invitation activation completes in-browser and survives refresh without re
       )
       const activateButton = invitePage.getByRole('button', { name: /activate/i })
       await expect(activateButton).toBeVisible()
+      await expect(invitePage.getByText(invitedEmail, { exact: true })).toBeVisible()
+      await expect(invitePage.getByRole('textbox')).toHaveCount(0)
       const mobileState = await invitePage.evaluate(() => ({
         width: window.innerWidth,
         documentWidth: document.documentElement.scrollWidth,

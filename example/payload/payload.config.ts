@@ -114,15 +114,7 @@ export default buildConfig({
             { id: 'settings', title: 'Settings' },
             { id: 'access', title: 'Access' },
           ],
-          resources: {
-            articles: {
-              category: 'settings',
-              title: 'Article resource',
-            },
-            projects: { category: 'assets', title: { en: 'Project resource' } },
-            media: { category: 'assets', title: 'Media library' },
-            homepage: { category: 'settings' },
-          },
+          resources: { media: { category: 'assets' } },
         },
       },
     }),
