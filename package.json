@@ -1,6 +1,6 @@
 {
   "name": "@klnap/payload-access-suite",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Manage authentication, roles, permissions, invitations, sessions and API tokens in Payload CMS with Better Auth.",
   "keywords": [
     "payload",
