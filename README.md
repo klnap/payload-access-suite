@@ -6,6 +6,8 @@ Identity and access management for Payload CMS.
 
 Manage authentication, users, roles, granular permissions, invitations, sessions, and API tokens directly in Payload Admin.
 
+**Maintenance status:** Feature development is complete. The API may change before 1.0. Pin an exact version and review changes before upgrading.
+
 Built on [Payload](https://payloadcms.com/) and [Better Auth](https://better-auth.com/).
 
 ![Permission Matrix showing article editing rights, read-only fields and separate publishing controls](https://raw.githubusercontent.com/klnap/payload-access-suite/main/.github/assets/permissions.png)

@@ -1,7 +1,22 @@
 {
   "name": "@klnap/payload-access-suite",
   "version": "0.1.0",
-  "description": "Identity and access management for Payload CMS.",
+  "description": "Manage authentication, roles, permissions, invitations, sessions and API tokens in Payload CMS with Better Auth.",
+  "keywords": [
+    "payload",
+    "payloadcms",
+    "payload-plugin",
+    "better-auth",
+    "authentication",
+    "authorization",
+    "access-control",
+    "rbac",
+    "permissions",
+    "invitations",
+    "sessions",
+    "api-tokens",
+    "typescript"
+  ],
   "license": "MIT",
   "author": "klnap",
   "repository": {
