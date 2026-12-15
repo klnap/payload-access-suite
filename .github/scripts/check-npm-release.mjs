@@ -35,7 +35,7 @@ for (let attempt = 0; attempt < 30; attempt++) {
   }
 
   const url = release?.dist?.attestations?.url
-  if (url && metadata['dist-tags']?.latest === version) {
+  if (url && release.dist.signatures?.length && metadata['dist-tags']?.latest === version) {
     const bundle = await fetchMetadata(url)
     if (bundle) {
       const statements = bundle.attestations.map((attestation) =>
@@ -45,11 +45,16 @@ for (let attempt = 0; attempt < 30; attempt++) {
         const build = statement.predicate?.buildDefinition
         return (
           statement.predicateType === 'https://slsa.dev/provenance/v1' &&
-          statement.subject?.some((subject) => subject.digest?.sha512 === sha512) &&
+          statement.subject?.some(
+            (subject) =>
+              subject.name === `pkg:npm/${name.replaceAll('@', '%40')}@${version}` &&
+              subject.digest?.sha512 === sha512
+          ) &&
           build?.resolvedDependencies?.some(
             (dependency) => dependency.digest?.gitCommit === sourceSha
           ) &&
           build?.externalParameters?.workflow?.repository === `https://github.com/${repository}` &&
+          build?.externalParameters?.workflow?.ref === 'refs/heads/main' &&
           build?.externalParameters?.workflow?.path === '.github/workflows/release.yml'
         )
       })

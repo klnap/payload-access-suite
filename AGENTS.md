@@ -61,4 +61,4 @@ Maximum quality, minimum necessary complexity. The implementation and the compil
 - Source imports do not prove packaging. Qualify the exact packed archive through independent Bun and npm consumers and the packed production host before release.
 - Never weaken an assertion, skip, exclude, or add sleeps and retries to make a gate pass; fix the cause.
 - Documentation: one package, one README. Do not add specifications, decision records, glossaries, runbooks, or changelogs; the release process generates the changelog. Comments say why, once.
-- Do not commit, tag, version, stage, or publish unless explicitly instructed.
+- Do not commit or stage changes without authorization. Use the protected release procedure in [MAINTAINING.md](./MAINTAINING.md). An explicit release instruction authorizes preparation through verification for that version. Ordinary maintenance never authorizes publication.
