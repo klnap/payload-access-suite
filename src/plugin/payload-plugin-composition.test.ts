@@ -145,6 +145,13 @@ describe('payload plugin composition (accessSuite() without modules key)', () =>
     }
   })
 
+  test('pins the native toast position and preserves the other host settings', () => {
+    const toast = { duration: 5000, limit: 3, expand: true, position: 'top-left' } as const
+    const { admin } = composeWithAccessSuite(undefined, undefined, { toast })
+    expect(admin?.toast).toEqual({ ...toast, position: 'bottom-right' })
+    expect(toast.position).toBe('top-left')
+  })
+
   test('loads styles through the Admin layout and preserves host provider and navigation order', () => {
     const hostProviders = ['host#First', 'host#Second']
     const admin = composeWithAccessSuite(undefined, undefined, {

@@ -109,7 +109,9 @@ test('native SMTP delivery and failure preserve authentication and invitation st
     await view.locator('#field-reset-password').fill('Setup-E2E-9x!Qualified')
     await view.locator('#field-reset-confirm').fill('Setup-E2E-9x!Qualified')
     await view.getByRole('button', { name: 'Set password', exact: true }).click()
-    await expect(view.locator('p[role="status"]')).toContainText('Password updated')
+    await expect(view.locator('.payload-toast-item.toast-success')).toContainText(
+      'Password updated'
+    )
     const setupLogin = await browser.newContext()
     try {
       await resetFixtureRateLimits()

@@ -41,6 +41,7 @@ export function LogoutClient({ adminRoute, inactivity, redirect }: Props) {
       try {
         await runSignOut()
       } catch {
+        toast.error(accessSuiteT('accessSuite:views:common:genericError'))
         setFailed(true)
         return
       }
@@ -59,9 +60,6 @@ export function LogoutClient({ adminRoute, inactivity, redirect }: Props) {
       <GuestPage>
         <GuestPage.Header>
           <GuestPage.Title>{accessSuiteT('accessSuite:views:common:logOut')}</GuestPage.Title>
-          <GuestPage.Description role='alert'>
-            {accessSuiteT('accessSuite:views:common:genericError')}
-          </GuestPage.Description>
         </GuestPage.Header>
         <GuestPage.Content>
           <Button onClick={() => window.location.reload()}>

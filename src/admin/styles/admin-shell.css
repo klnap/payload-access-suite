@@ -34,7 +34,7 @@
 .access-user-footer-trigger {
   border-radius: 0;
   /* Vertical padding sits on the trigger so its hover fill reaches the divider and the sidebar bottom. */
-  padding-block: calc(var(--base) * 0.9);
+  padding-block: calc(var(--base) * 0.75);
   padding-inline: calc(var(--base) * 0.5);
 }
 
@@ -219,7 +219,8 @@
 /* 80px = measured inset of the list (search bar, table) from the body edge in the drawer. */
 .access-role-users-drawer__title {
   margin: 0 0 calc(var(--base) * 1.25);
-  padding-inline-start: 80px;
+  padding-inline-start: min(80px, var(--gutter-h));
+  overflow-wrap: anywhere;
   font-size: 2.125rem;
   font-weight: 500;
   line-height: 1.2;
@@ -264,6 +265,23 @@
 
 .collection-edit--roles.collection-edit .collection-edit__main-wrapper {
   padding-block: calc(var(--base) * 1.5);
+}
+
+/* Payload renders the token action through Description. Keep it beside the title
+   and leave list selection controls at the opposite edge. */
+.collection-list--api-tokens .list-header {
+  gap: calc(var(--base) * 0.5);
+}
+
+.collection-list--api-tokens .list-header__content,
+.collection-list--api-tokens .list-header__after-header-content,
+.collection-list--api-tokens .collection-list__sub-header {
+  display: contents;
+}
+
+.collection-list--api-tokens .list-header__actions {
+  order: 1;
+  margin-inline-start: auto;
 }
 
 .collection-list--users .list-header,
@@ -385,9 +403,10 @@
 
 .access-account-password-field__label {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--base);
+  gap: 4px var(--base);
 }
 
 .access-account-password-field__label .field-label {
@@ -404,8 +423,8 @@
   inset-inline-end: calc(var(--base) * 0.35);
   z-index: 1;
   display: flex;
-  width: calc(var(--base) * 2);
-  height: calc(var(--base) * 2);
+  width: 40px;
+  height: 40px;
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -416,11 +435,46 @@
 
 .access-account-password-drawer .access-account-password-field__reveal svg {
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
+}
+
+.access-account-password-drawer .access-account-password-field__reveal {
+  color: var(--theme-elevation-500);
+}
+
+.access-account-password-drawer .access-account-password-field__reveal:hover,
+.access-account-password-drawer .access-account-password-field__reveal:focus-visible {
+  color: var(--theme-text);
+}
+
+.access-account-password-drawer .access-account-password-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: calc(var(--base) * -0.5);
+  margin-bottom: var(--base);
+}
+
+.access-account-password-drawer .access-account-password-forgot {
+  min-height: 36px;
+  padding-inline: var(--base);
+  color: var(--theme-elevation-600);
+  font-size: 13px;
+}
+
+.access-account-password-drawer .access-account-password-forgot:hover {
+  color: var(--theme-text);
+}
+
+.access-account-password-drawer .field-description {
+  margin-top: calc(var(--base) * 0.35);
+  color: var(--theme-elevation-600);
+  font-size: 12px;
+  line-height: 18px;
 }
 
 @media (max-width: 768px) {
+  .collection-list--api-tokens .collection-list__tables,
   .collection-list--users .collection-list__tables,
   .collection-list--invitations .collection-list__tables,
   .collection-list--roles .collection-list__tables {
@@ -434,6 +488,58 @@
   max-width: 100vw;
 }
 
-.access-suite-api-token-drawer .drawer__content > * {
-  overflow-y: auto;
+.access-suite-api-token-drawer .drawer__header {
+  padding-inline: var(--gutter-h);
+}
+
+.access-suite-api-token-drawer .drawer__content-children {
+  display: flex;
+  flex-direction: column;
+}
+
+.access-token-form-body {
+  --doc-controls-height: 0px;
+  padding-bottom: var(--base);
+}
+
+.access-token-form-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: calc(var(--base) * 0.6);
+  margin-top: auto;
+  padding-block: var(--base);
+  border-top: 1px solid var(--theme-elevation-100);
+  background: var(--theme-bg);
+}
+
+.pas-system-role {
+  margin-block-start: var(--base);
+}
+
+@media (max-width: 768px) {
+  body:has(.access-user-footer-shell) .app-header__step-nav-wrapper {
+    min-width: 0;
+  }
+
+  body:has(.access-user-footer-shell) .app-header__step-nav-wrapper .step-nav {
+    max-width: 100%;
+  }
+}
+
+/* Payload's picker includes a clear button even on immutable timestamps. */
+.collection-edit--api-tokens .date-time-picker__clear-button {
+  display: none;
+}
+
+.access-document-invalid .field-error {
+  display: none;
+}
+
+.access-document-invalid input[aria-invalid="true"],
+.access-invite-drawer .rs__control:has(input[aria-invalid="true"]) {
+  border-color: var(--theme-error-500);
 }

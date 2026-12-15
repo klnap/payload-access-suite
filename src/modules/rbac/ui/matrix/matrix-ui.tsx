@@ -30,7 +30,7 @@ const componentStyles = tv({
     ],
     opCheckbox: ['flex shrink-0 items-center justify-center leading-none'],
     matrixFieldLabel: [
-      'row-label block min-w-0 overflow-visible text-[14px] font-normal leading-[20px] text-clip whitespace-normal',
+      'row-label block min-w-0 overflow-visible text-[14px] font-normal leading-[22px] text-clip whitespace-normal',
       'text-[var(--theme-text)] [overflow-wrap:anywhere] break-words',
     ],
     header: 'access-matrix-header',
@@ -284,6 +284,7 @@ function MatrixFieldTreeRow({
   const rowClass = [
     'access-matrix-tree-row',
     hasChildren ? 'access-matrix-tree-parent' : '',
+    depth >= 6 ? 'access-matrix-deep' : '',
     entry ? '' : 'access-matrix-tree-structural',
   ]
     .filter(Boolean)
@@ -312,7 +313,7 @@ function MatrixFieldTreeRow({
           {/* Indentation moves the whole label cell, chevron slot included; no connector drawing. */}
           <span
             className='access-matrix-tree-cell'
-            style={{ paddingInlineStart: `${depth * MATRIX_TREE_INDENT_PX}px` }}
+            style={{ paddingInlineStart: `${(depth + 1) * MATRIX_TREE_INDENT_PX}px` }}
           >
             {hasChildren ? (
               <button

@@ -5,7 +5,10 @@ import { nextCookies } from 'better-auth/next-js'
 import { bearer, twoFactor } from 'better-auth/plugins'
 import { newId } from '../../core/identity/ids'
 import { PASSWORD_MIN_LENGTH } from '../../core/identity/password-policy'
-import { LOGIN_OTP_LENGTH } from '../../modules/auth/methods/email-and-password/config/login-otp.config'
+import {
+  LOGIN_OTP_LENGTH,
+  LOGIN_OTP_RESEND_SECONDS,
+} from '../../modules/auth/methods/email-and-password/config/login-otp.config'
 import { resolveLoginOtpRecipient } from '../../modules/auth/methods/email-and-password/services/resolve-login-otp-recipient'
 import type { InvitationsApi } from '../../modules/invitations'
 import type { HostRuntimeDeps } from '../../plugin/runtime/types'
@@ -44,7 +47,10 @@ function loginOtpFailureKey(userId: string): string {
 
 /** Per-client limits on the OTP endpoints. Windows are seconds. Paths are Better Auth's internal routes. */
 const LOGIN_OTP_RATE_LIMIT_RULES = {
-  [ACCESS_SUITE_AUTH_ROUTES.betterAuth.twoFactorSendOtp]: { window: 30, max: 1 },
+  [ACCESS_SUITE_AUTH_ROUTES.betterAuth.twoFactorSendOtp]: {
+    window: LOGIN_OTP_RESEND_SECONDS,
+    max: 1,
+  },
   [ACCESS_SUITE_AUTH_ROUTES.betterAuth.twoFactorVerifyOtp]: { window: 60, max: 5 },
 }
 

@@ -205,7 +205,15 @@ test('invitation activation completes in-browser and survives refresh without re
       expect(accepted.status).toBe(true)
       expect(typeof accepted.generatedPassword).toBe('string')
       await expect(invitePage.getByRole('button', { name: /download credentials/i })).toBeVisible()
-      await expect(invitePage.getByText('Your account is ready')).toBeVisible()
+      await expect(invitePage.getByRole('heading', { name: 'Your account is ready' })).toBeVisible()
+      await expect(invitePage.locator('.payload-toast-item.toast-success')).toHaveText(
+        'Invitation accepted'
+      )
+      const actions = invitePage.locator('.access-guest-ready-actions button')
+      await expect(actions).toHaveText(['Download credentials', 'Sign in'])
+      expect((await actions.first().boundingBox())?.width).toBe(
+        (await actions.last().boundingBox())?.width
+      )
       await expect(invitePage.getByRole('button', { name: /activate|activating/i })).toHaveCount(0)
       await expect.poll(() => new URL(invitePage.url()).search).toBe('')
       expect(new URL(invitePage.url()).hash).toBe('')

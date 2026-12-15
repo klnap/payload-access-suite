@@ -16,7 +16,7 @@ function EmailTitle({ children, theme }: ThemedTextProps) {
       style={{
         color: theme.colors.primary,
         fontSize: `${emailDesign.typography.headingSize}px`,
-        fontWeight: 600,
+        fontWeight: 500,
         letterSpacing: '-0.6px',
         lineHeight: `${emailDesign.typography.headingLineHeight}px`,
         margin: 0,

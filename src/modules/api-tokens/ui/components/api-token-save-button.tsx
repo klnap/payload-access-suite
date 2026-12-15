@@ -2,45 +2,56 @@
 
 import {
   Button,
-  Modal,
+  ConfirmationModal,
+  Drawer,
   SaveButton,
+  toast,
   useConfig,
   useDocumentInfo,
+  useDrawerSlug,
   useFormFields,
+  useFormModified,
   useModal,
 } from '@payloadcms/ui'
 import { useRouter } from 'next/navigation'
 import type { SaveButtonClientProps } from 'payload'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { tAccessSuite } from '../../../../shared/i18n/t-access-suite'
 import { useAccessSuiteTranslation } from '../../../../shared/i18n/use-access-suite-translation'
 import { requestApiTokenIssue } from '../issue-api-token-request'
-
-const modalSlug = 'access-suite-api-token-one-time-secret'
+import { useCanIssue } from '../use-can-issue'
+import { TokenDisclosure } from './token-disclosure'
 
 type FieldState = { value?: unknown }
 type FormState = Record<string, FieldState | undefined>
 
 export function ApiTokenSaveButton(props: SaveButtonClientProps) {
-  const { id } = useDocumentInfo()
+  const { id, hasSavePermission } = useDocumentInfo()
   const { config } = useConfig()
   const router = useRouter()
-  const { openModal, closeModal } = useModal()
+  const { openModal, closeModal, modalState } = useModal()
+  const modalSlug = useDrawerSlug('access-suite-api-token-one-time-secret')
+  const visible = Boolean(modalState[modalSlug]?.isOpen)
+  const modified = useFormModified()
+  const canIssue = useCanIssue()
   const { t } = useAccessSuiteTranslation()
   const fields = useFormFields(([state]) => state as FormState)
   const [token, setToken] = useState('')
   const [createdId, setCreatedId] = useState<string | number | null>(null)
-  const [error, setError] = useState('')
-  const [copyError, setCopyError] = useState(false)
+
   const [pending, setPending] = useState(false)
-  const [revokePending, setRevokePending] = useState(false)
-  const [revokeError, setRevokeError] = useState('')
   const status = fields.status?.value
+  const canEdit = status === 'active' && hasSavePermission !== false
+
+  useEffect(() => {
+    if (!visible && token) {
+      setToken('')
+      router.refresh()
+    }
+  }, [visible, token, router])
 
   const revoke = async () => {
-    if (!id || revokePending) return
-    setRevokePending(true)
-    setRevokeError('')
+    if (!id || !canEdit || modified) return
     try {
       const apiPath = config.routes.api.replace(/\/$/, '')
       const response = await fetch(`${apiPath}/api-tokens/${id}`, {
@@ -51,62 +62,51 @@ export function ApiTokenSaveButton(props: SaveButtonClientProps) {
         body: JSON.stringify({ revoke: true }),
       })
       if (!response.ok) {
-        setRevokeError(tAccessSuite(t, 'accessSuite:rbac:apiTokenRevokeFailed'))
+        toast.error(tAccessSuite(t, 'accessSuite:rbac:apiTokenRevokeFailed'))
         return
       }
-      closeModal('access-suite-api-token-revoke')
+      toast.success(tAccessSuite(t, 'accessSuite:rbac:apiTokenRevoked'))
       router.refresh()
     } catch {
-      setRevokeError(tAccessSuite(t, 'accessSuite:rbac:apiTokenRevokeFailed'))
-    } finally {
-      setRevokePending(false)
+      toast.error(tAccessSuite(t, 'accessSuite:rbac:apiTokenRevokeFailed'))
     }
   }
 
   const issue = async () => {
-    if (pending) return
+    if (!canIssue || pending || (id && (!canEdit || modified))) return
     setPending(true)
-    setError('')
+
     try {
-      const result = await requestApiTokenIssue(config.routes.api, {
-        name: fields.name?.value,
-        expiresAt: fields.expiresAt?.value,
-        description: fields.description?.value,
-        permissions: fields.permissions?.value,
-      })
-      if (!result.ok) {
-        setError(result.error ?? tAccessSuite(t, 'accessSuite:rbac:apiTokenSaveFailed'))
-        return
-      }
+      const result = await requestApiTokenIssue(
+        config.routes.api,
+        id
+          ? { rotateTokenId: id }
+          : {
+              name: fields.name?.value,
+              expiresAt: fields.expiresAt?.value,
+              description: fields.description?.value,
+              permissions: fields.permissions?.value,
+            }
+      )
+      toast.success(
+        id ? t('accessSuite:rbac:apiTokenRotated') : t('accessSuite:rbac:apiTokenCreatedHeading')
+      )
       setCreatedId(result.id)
       setToken(result.token)
       openModal(modalSlug)
     } catch {
-      setError(tAccessSuite(t, 'accessSuite:rbac:apiTokenSaveFailed'))
+      if (id) toast.error(t('accessSuite:rbac:apiTokenRotateFailed'))
+      else toast.error(tAccessSuite(t, 'accessSuite:rbac:apiTokenSaveFailed'))
     } finally {
       setPending(false)
     }
   }
 
-  const dismiss = () => {
-    setToken('')
-    setCopyError(false)
-    closeModal(modalSlug)
-  }
-
   const continueToDocument = () => {
     const destination = `${config.routes.admin.replace(/\/$/, '')}/collections/api-tokens/${createdId}`
-    dismiss()
+    setToken('')
+    closeModal(modalSlug)
     router.push(destination)
-  }
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(token)
-      setCopyError(false)
-    } catch {
-      setCopyError(true)
-    }
   }
 
   return (
@@ -118,83 +118,57 @@ export function ApiTokenSaveButton(props: SaveButtonClientProps) {
             : tAccessSuite(t, 'accessSuite:rbac:apiTokenCreateSubmit')}
         </Button>
       ) : null}
-      {id ? (
+      {id && canEdit ? (
         <>
           <SaveButton {...props} />
-          {status === 'active' ? (
-            <Button
-              buttonStyle='secondary'
-              onClick={() => openModal('access-suite-api-token-revoke')}
-              type='button'
-            >
-              {tAccessSuite(t, 'accessSuite:rbac:apiTokenRevoke')}
-            </Button>
+          {canIssue ? (
+            <>
+              <Button
+                buttonStyle='secondary'
+                disabled={modified || pending || !!token}
+                onClick={() => openModal('access-suite-api-token-rotate')}
+                type='button'
+              >
+                {t('accessSuite:rbac:apiTokenRotate')}
+              </Button>
+              <ConfirmationModal
+                modalSlug='access-suite-api-token-rotate'
+                heading={t('accessSuite:rbac:apiTokenRotateHeading')}
+                body={t('accessSuite:rbac:apiTokenRotateWarning')}
+                confirmLabel={t('accessSuite:rbac:apiTokenRotateConfirm')}
+                confirmingLabel={t('accessSuite:rbac:apiTokenRotating')}
+                onConfirm={issue}
+              />
+            </>
           ) : null}
-          {revokeError ? <p role='alert'>{revokeError}</p> : null}
-          <Modal
-            closeOnBlur={false}
-            onClose={() => setRevokeError('')}
-            slug='access-suite-api-token-revoke'
+          <Button
+            buttonStyle='secondary'
+            disabled={modified || pending || !!token}
+            onClick={() => openModal('access-suite-api-token-revoke')}
+            type='button'
           >
-            <div className='modal__content'>
-              <h2>{tAccessSuite(t, 'accessSuite:rbac:apiTokenRevokeHeading')}</h2>
-              <p>{tAccessSuite(t, 'accessSuite:rbac:apiTokenRevokeWarning')}</p>
-              <div className='modal__controls'>
-                <Button
-                  disabled={revokePending}
-                  onClick={() => closeModal('access-suite-api-token-revoke')}
-                  type='button'
-                >
-                  {tAccessSuite(t, 'accessSuite:rbac:apiTokenRevokeCancel')}
-                </Button>
-                <Button
-                  buttonStyle='primary'
-                  disabled={revokePending}
-                  onClick={revoke}
-                  type='button'
-                >
-                  {revokePending
-                    ? tAccessSuite(t, 'accessSuite:rbac:apiTokenRevoking')
-                    : tAccessSuite(t, 'accessSuite:rbac:apiTokenRevokeConfirm')}
-                </Button>
-              </div>
-            </div>
-          </Modal>
+            {tAccessSuite(t, 'accessSuite:rbac:apiTokenRevoke')}
+          </Button>
+          <ConfirmationModal
+            modalSlug='access-suite-api-token-revoke'
+            heading={tAccessSuite(t, 'accessSuite:rbac:apiTokenRevokeHeading')}
+            body={tAccessSuite(t, 'accessSuite:rbac:apiTokenRevokeWarning')}
+            cancelLabel={tAccessSuite(t, 'accessSuite:rbac:apiTokenRevokeCancel')}
+            confirmLabel={tAccessSuite(t, 'accessSuite:rbac:apiTokenRevokeConfirm')}
+            confirmingLabel={tAccessSuite(t, 'accessSuite:rbac:apiTokenRevoking')}
+            onConfirm={revoke}
+          />
         </>
       ) : null}
-      {error ? <p role='alert'>{error}</p> : null}
-      {!id ? (
-        <Modal closeOnBlur={false} onClose={() => setToken('')} slug={modalSlug}>
-          <div className='modal__content'>
-            <h2>{tAccessSuite(t, 'accessSuite:rbac:apiTokenCreatedHeading')}</h2>
-            <p>{tAccessSuite(t, 'accessSuite:rbac:apiTokenCreatedWarning')}</p>
-            <label htmlFor='access-suite-api-token-secret'>
-              {tAccessSuite(t, 'accessSuite:rbac:apiTokenValueLabel')}
-            </label>
-            <textarea
-              autoComplete='off'
-              autoFocus
-              data-private
-              id='access-suite-api-token-secret'
-              readOnly
-              rows={3}
-              spellCheck={false}
-              value={token}
-            />
-            {copyError ? (
-              <p role='status'>{tAccessSuite(t, 'accessSuite:rbac:apiTokenCopyFailed')}</p>
-            ) : null}
-            <div className='modal__controls'>
-              <Button onClick={copy} type='button'>
-                {tAccessSuite(t, 'accessSuite:rbac:apiTokenCopy')}
-              </Button>
-              <Button buttonStyle='primary' onClick={continueToDocument} type='button'>
-                {tAccessSuite(t, 'accessSuite:rbac:apiTokenContinue')}
-              </Button>
-            </div>
-          </div>
-        </Modal>
-      ) : null}
+
+      <Drawer
+        slug={modalSlug}
+        title={
+          id ? t('accessSuite:rbac:apiTokenRotated') : t('accessSuite:rbac:apiTokenCreatedHeading')
+        }
+      >
+        {token ? <TokenDisclosure token={token} onDone={continueToDocument} /> : null}
+      </Drawer>
     </>
   )
 }

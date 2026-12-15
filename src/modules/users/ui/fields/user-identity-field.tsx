@@ -1,6 +1,6 @@
 'use client'
 
-import { Button, FieldLabel, TextInput, useField } from '@payloadcms/ui'
+import { Button, FieldLabel, TextInput, useDocumentInfo, useField } from '@payloadcms/ui'
 import type { ChangeEvent } from 'react'
 import { useState } from 'react'
 import { tv } from 'tailwind-variants'
@@ -24,6 +24,7 @@ const lockToggleClass = lockToggleClassStyles()
 /** User edit — avatar; first and last name locked until unlock icon; email read-only. */
 export function UserIdentityField() {
   const { t } = useAccessSuiteTranslation()
+  const { hasSavePermission } = useDocumentInfo()
   const first = useField<string>({ path: 'firstName' })
   const last = useField<string>({ path: 'lastName' })
   const { value: email } = useField<string>({ path: 'email' })
@@ -37,9 +38,9 @@ export function UserIdentityField() {
     : t('accessSuite:rbac:userIdentityUnlock')
 
   return (
-    <div className='field-type flex items-start gap-12 mb-[calc(var(--base)*0.5)]'>
+    <div className='field-type flex flex-col items-start gap-4 sm:flex-row sm:gap-12 mb-[calc(var(--base)*0.5)]'>
       <UserAvatarMark firstName={firstName} lastName={lastName} fallback={mail} size='lg' />
-      <div className='flex min-w-0 flex-1 flex-col'>
+      <div className='flex w-full min-w-0 flex-1 flex-col'>
         <div className='mb-[var(--spacing-field,1.5rem)] last:mb-0 flex flex-col gap-[var(--spacing-field,1.5rem)] sm:flex-row'>
           {(
             [
@@ -53,11 +54,11 @@ export function UserIdentityField() {
                 <TextInput
                   onChange={(e: ChangeEvent<HTMLInputElement>) => setValue(e.target.value)}
                   path={path}
-                  readOnly={!unlocked}
+                  readOnly={!unlocked || hasSavePermission === false}
                   required
                   value={value}
                 />
-                {index === 1 ? (
+                {index === 1 && hasSavePermission !== false ? (
                   <Button
                     aria-label={lockLabel}
                     buttonStyle='none'

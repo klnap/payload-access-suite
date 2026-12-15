@@ -64,6 +64,7 @@ export function GeneratedPasswordField({ label, password, className }: Props) {
       <div className='access-generated-password-field__row'>
         <span
           className='access-generated-password-field__value'
+          data-private
           data-revealed={revealed ? 'true' : 'false'}
         >
           {display}

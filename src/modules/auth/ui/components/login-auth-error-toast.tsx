@@ -16,7 +16,7 @@ export function LoginAuthErrorToast({ authError, message }: Props) {
   useEffect(() => {
     if (!authError || shown.current) return
     shown.current = true
-    toast.error(message)
+    queueMicrotask(() => toast.error(message))
 
     const url = new URL(window.location.href)
     url.searchParams.delete('error')

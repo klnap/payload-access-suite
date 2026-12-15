@@ -17,7 +17,11 @@ export function GuestLayout({ children, logo, showThemeToggle = true }: Props) {
   return (
     <>
       <GuestSecurityMeta />
-      {showThemeToggle ? <GuestThemeToggle /> : null}
+      {showThemeToggle ? (
+        <div className='access-guest-controls'>
+          <GuestThemeToggle />
+        </div>
+      ) : null}
       <main className={guestLayoutRoot}>
         <div className={guestLayoutContent}>
           {logo ? <div className={guestLayoutLogo}>{logo}</div> : null}

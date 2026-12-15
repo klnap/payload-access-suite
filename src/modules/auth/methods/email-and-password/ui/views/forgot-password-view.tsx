@@ -33,12 +33,12 @@ export async function ForgotPasswordView({
   const labels = {
     title: tAccessSuite(i18n.t, 'accessSuite:views:forgotPassword:title'),
     successTitle: tAccessSuite(i18n.t, 'accessSuite:views:forgotPassword:successTitle'),
-    instructions: tAccessSuite(i18n.t, 'accessSuite:views:forgotPassword:instructions'),
     backToLogin: tAccessSuite(i18n.t, 'accessSuite:views:common:backToLogin'),
     email: tAccessSuite(i18n.t, 'accessSuite:views:common:email'),
     submit: tAccessSuite(i18n.t, 'accessSuite:views:forgotPassword:submit'),
     submitting: tAccessSuite(i18n.t, 'accessSuite:views:forgotPassword:submitting'),
     success: tAccessSuite(i18n.t, 'accessSuite:views:forgotPassword:success'),
+    rateLimited: tAccessSuite(i18n.t, 'accessSuite:views:common:rateLimited'),
     error: tAccessSuite(i18n.t, 'accessSuite:views:forgotPassword:requestFailed'),
   }
 
@@ -46,20 +46,7 @@ export async function ForgotPasswordView({
     <GuestLayout
       logo={<GuestLogo {...guestLogoPropsFromAdminView(initPageResult, params, searchParams)} />}
     >
-      <ForgotPasswordForm
-        labels={{
-          title: labels.title,
-          instructions: labels.instructions,
-          successTitle: labels.successTitle,
-          backToLogin: labels.backToLogin,
-          email: labels.email,
-          submit: labels.submit,
-          submitting: labels.submitting,
-          success: labels.success,
-          error: labels.error,
-        }}
-        loginHref={loginHref}
-      />
+      <ForgotPasswordForm labels={labels} loginHref={loginHref} />
     </GuestLayout>
   )
 }

@@ -46,11 +46,7 @@ export function createApiTokensCollection(args: CreateApiTokensCollectionArgs): 
       listSearchableFields: ['name'],
       defaultColumns: ['name', 'status', 'lastUsedAt', 'expiresAt'],
       components: {
-        views: {
-          list: {
-            actions: ['@klnap/payload-access-suite/client#ApiTokenCreateAction'],
-          },
-        },
+        Description: '@klnap/payload-access-suite/client#ApiTokenCreateAction',
         edit: {
           SaveButton: '@klnap/payload-access-suite/client#ApiTokenSaveButton',
         },
@@ -59,6 +55,24 @@ export function createApiTokensCollection(args: CreateApiTokensCollectionArgs): 
     hooks: createApiTokenHooks({ secret: args.secret, usersSlug: args.usersSlug, catalog }),
     fields: lockListColumns(
       withOwnedTimestamps([
+        {
+          type: 'row',
+          fields: [
+            { name: 'name', type: 'text', required: true, admin: { width: '70%' } },
+            {
+              name: 'expiresAt',
+              type: 'date',
+              label: i18n('accessSuite:rbac:apiTokenFieldExpiration'),
+              admin: { width: '30%', readOnly: true, date: { pickerAppearance: 'dayAndTime' } },
+            },
+          ],
+        },
+        {
+          name: 'description',
+          type: 'textarea',
+          label: i18n('accessSuite:rbac:apiTokenFieldDescription'),
+          admin: { width: '100%', rows: 3 },
+        },
         {
           type: 'row',
           fields: [
@@ -74,7 +88,7 @@ export function createApiTokensCollection(args: CreateApiTokensCollectionArgs): 
               name: 'lastUsedAt',
               type: 'date',
               label: i18n('accessSuite:rbac:apiTokenFieldLastUsed'),
-              admin: { width: '40%', readOnly: true },
+              admin: { width: '40%', readOnly: true, date: { pickerAppearance: 'dayAndTime' } },
               access: { create: () => false, update: () => false },
             },
             {
@@ -91,6 +105,7 @@ export function createApiTokensCollection(args: CreateApiTokensCollectionArgs): 
           type: 'date',
           label: i18n('accessSuite:rbac:apiTokenFieldRevokedAt'),
           admin: {
+            date: { pickerAppearance: 'dayAndTime' },
             readOnly: true,
             condition: (data) => data?.revokedAt != null,
           },
@@ -105,24 +120,6 @@ export function createApiTokensCollection(args: CreateApiTokensCollectionArgs): 
             condition: (data) => data?.revokedAt != null,
           },
           access: { create: () => false, update: () => false },
-        },
-        {
-          type: 'row',
-          fields: [
-            { name: 'name', type: 'text', required: true, admin: { width: '70%' } },
-            {
-              name: 'expiresAt',
-              type: 'date',
-              label: i18n('accessSuite:rbac:apiTokenFieldExpiration'),
-              admin: { width: '30%' },
-            },
-          ],
-        },
-        {
-          name: 'description',
-          type: 'richText',
-          label: i18n('accessSuite:rbac:apiTokenFieldDescription'),
-          admin: { width: '100%' },
         },
         {
           name: 'permissions',

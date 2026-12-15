@@ -9,8 +9,11 @@ import {
   useDrawerSlug,
   useModal,
 } from '@payloadcms/ui'
-import { type FormEvent, type ReactNode, useCallback, useState } from 'react'
+import { type FormEvent, useCallback, useState } from 'react'
+import { isStrongPassword } from '../../../../core/identity/password-policy'
+import { HttpJsonError } from '../../../../shared/http/json-fetch'
 import { useAccessSuiteTranslation } from '../../../../shared/i18n/use-access-suite-translation'
+import { formValidation, markInvalid } from '../../../../shared/ui/form-validation'
 import { notifyPasswordEmailRequest } from '../../../../shared/ui/notify-password-email'
 import { IconPasswordHidden, IconPasswordVisible } from '../../../auth/ui/index'
 import { changeAccountPassword } from '../api/change-account-password-api'
@@ -25,7 +28,7 @@ type Props = {
 type PasswordInputProps = {
   autoComplete: 'current-password' | 'new-password'
   label: string
-  labelAside?: ReactNode
+  description?: string
   name: string
   revealHide: string
   revealShow: string
@@ -34,24 +37,28 @@ type PasswordInputProps = {
 function AccountPasswordInput({
   autoComplete,
   label,
-  labelAside,
+  description,
   name,
   revealHide,
   revealShow,
 }: PasswordInputProps) {
   const [shown, setShown] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const descriptionId = description && focused ? `${name}-description` : undefined
 
   return (
     <div className='field-type password access-account-password-field'>
       <div className='access-account-password-field__label'>
         <FieldLabel label={label} path={name} required />
-        {labelAside}
       </div>
       <div className='field-type__wrap'>
         <input
+          aria-describedby={descriptionId}
           autoComplete={autoComplete}
           id={`field-${name}`}
           name={name}
+          onBlur={() => setFocused(false)}
+          onFocus={() => setFocused(true)}
           required
           type={shown ? 'text' : 'password'}
         />
@@ -68,6 +75,11 @@ function AccountPasswordInput({
           {shown ? <IconPasswordVisible /> : <IconPasswordHidden />}
         </Button>
       </div>
+      {descriptionId ? (
+        <div className='field-description' id={`${name}-description`}>
+          {description}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -99,16 +111,19 @@ export function ChangePasswordDrawer({ email }: Props) {
   const onSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault()
+      if (pending) return
       const form = event.currentTarget
       const currentPassword = String(new FormData(form).get('current-password') ?? '')
       const newPassword = String(new FormData(form).get('new-password') ?? '')
       const confirm = String(new FormData(form).get('confirm-password') ?? '')
       if (newPassword !== confirm) {
+        markInvalid(form, 'confirm-password')
         toast.error(t('accessSuite:rbac:changePasswordMismatch'))
         return
       }
-      if (newPassword.length < 8) {
-        toast.error(t('accessSuite:rbac:changePasswordTooShort'))
+      if (!isStrongPassword(newPassword)) {
+        markInvalid(form, 'new-password')
+        toast.error(t('accessSuite:rbac:passwordPolicyMessage'))
         return
       }
       setPending(true)
@@ -117,13 +132,15 @@ export function ChangePasswordDrawer({ email }: Props) {
         toast.success(t('accessSuite:rbac:changePasswordSuccess'))
         form.reset()
         closeModal(drawerSlug)
-      } catch (err) {
-        toast.error(err instanceof Error ? err.message : t('accessSuite:rbac:changePasswordFailed'))
+      } catch (error) {
+        if (error instanceof HttpJsonError && error.status === 403)
+          markInvalid(form, 'current-password')
+        toast.error(t('accessSuite:rbac:changePasswordFailed'))
       } finally {
         setPending(false)
       }
     },
-    [closeModal, drawerSlug, t]
+    [closeModal, drawerSlug, pending, t]
   )
 
   return (
@@ -141,31 +158,36 @@ export function ChangePasswordDrawer({ email }: Props) {
         slug={drawerSlug}
         title={t('accessSuite:rbac:changePasswordDrawerTitle')}
       >
-        <form className='access-account-password-form' onSubmit={(e) => void onSubmit(e)}>
+        <form
+          {...formValidation}
+          className='access-account-password-form'
+          onSubmit={(e) => void onSubmit(e)}
+        >
           <div className='render-fields'>
             <AccountPasswordInput
               autoComplete='current-password'
               label={t('accessSuite:rbac:changePasswordCurrent')}
-              labelAside={
-                <Button
-                  buttonStyle='none'
-                  className='access-account-password-forgot'
-                  disabled={forgotBusy}
-                  margin={false}
-                  onClick={() => openModal(forgotModalSlug)}
-                  size='small'
-                  type='button'
-                >
-                  {t('accessSuite:rbac:changePasswordForgotLink')}
-                </Button>
-              }
               name='current-password'
               revealHide={revealHide}
               revealShow={revealShow}
             />
+            <div className='access-account-password-forgot-row'>
+              <Button
+                buttonStyle='none'
+                className='access-account-password-forgot'
+                disabled={forgotBusy}
+                margin={false}
+                onClick={() => openModal(forgotModalSlug)}
+                size='small'
+                type='button'
+              >
+                {t('accessSuite:rbac:changePasswordForgotLink')}
+              </Button>
+            </div>
             <AccountPasswordInput
               autoComplete='new-password'
               label={t('accessSuite:rbac:changePasswordNew')}
+              description={t('accessSuite:rbac:passwordPolicyMessage')}
               name='new-password'
               revealHide={revealHide}
               revealShow={revealShow}

@@ -7,6 +7,7 @@ import {
   ListDrawerContextProvider,
   ListQueryProvider,
   Spinner,
+  toast,
   useConfig,
   useDocumentInfo,
   useDrawerSlug,
@@ -99,12 +100,13 @@ function RoleUsersListFieldContent({ roleId }: { roleId: string | null }) {
         setListView(list)
         hasLoaded.current = true
       } catch {
+        toast.error(t('accessSuite:rbac:roleUsersLoadFailed'))
         setLoadError(true)
       } finally {
         setLoading(false)
       }
     },
-    [docPermissions?.read, drawerSlug, loading, roleId, serverFunction, usersSlug]
+    [docPermissions?.read, drawerSlug, loading, roleId, serverFunction, usersSlug, t]
   )
 
   const onQueryChange = useCallback(
@@ -160,7 +162,6 @@ function RoleUsersListFieldContent({ roleId }: { roleId: string | null }) {
             </div>
           ) : loadError ? (
             <div className='access-role-users-drawer__error'>
-              <p role='alert'>{t('accessSuite:rbac:roleUsersLoadFailed')}</p>
               <Button buttonStyle='secondary' disabled={loading} onClick={refresh} type='button'>
                 {t('accessSuite:rbac:roleUsersRetry')}
               </Button>

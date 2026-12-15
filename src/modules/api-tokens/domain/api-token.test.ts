@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   apiTokenDigestsMatch,
+  canonicalApiTokenId,
   createApiToken,
   deriveApiTokenStatus,
   digestApiToken,
@@ -8,6 +9,15 @@ import {
 } from './api-token'
 
 describe('API token credentials', () => {
+  test('canonicalizes equivalent Postgres serial and UUID IDs for advisory locks', () => {
+    expect(canonicalApiTokenId('00042')).toBe(canonicalApiTokenId(42))
+    expect(canonicalApiTokenId('+00042')).toBe(canonicalApiTokenId('42'))
+    expect(canonicalApiTokenId('A0B1C2D3-E4F5-6789-ABCD-EF0123456789')).toBe(
+      'a0b1c2d3-e4f5-6789-abcd-ef0123456789'
+    )
+    expect(canonicalApiTokenId('human-readable-id')).toBe('human-readable-id')
+  })
+
   test('generates a 32-byte Base64URL secret and stores only its keyed digest', () => {
     const { token, digest } = createApiToken('server secret')
     expect(token).toMatch(/^pas_[A-Za-z0-9_-]{43}$/)

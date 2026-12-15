@@ -3,6 +3,7 @@
 import { Button } from '@payloadcms/ui'
 import { formatAdminURL } from 'payload/shared'
 import { useSyncExternalStore } from 'react'
+import { formValidation } from '../../../../shared/ui/form-validation'
 import { GuestAuthLink } from '../../../../shared/ui/guest/guest-page-back'
 import { guestForm, guestFormInputWrap } from '../../../../shared/ui/guest/guest-payload-form'
 import { LoginEmailOtpStep } from '../../methods/email-and-password/ui/components/login-email-otp-step'
@@ -22,10 +23,7 @@ type Props = {
   pendingLoginOtp?: boolean
 }
 
-/**
- * Native form (not @payloadcms/ui Form).
- * Guest routes do not mount Payload's admin form-provider context.
- */
+/** Payload supplies the layout and notifications. Better Auth handles the guest submission. */
 export function LoginForm({
   emailAndPassword,
   loginOtp,
@@ -40,13 +38,12 @@ export function LoginForm({
     () => true,
     () => false
   )
-  const { pending, setPending, otpStepActive, otpSendOnMount, clearOtpStep, onSubmit } =
-    useLoginForm({
-      loginOtp,
-      redirectTo,
-      unauthorizedMessage: labels.unauthorized,
-      pendingLoginOtp,
-    })
+  const { pending, otpStepActive, otpEmail, clearOtpStep, onSubmit } = useLoginForm({
+    loginOtp,
+    redirectTo,
+    unauthorizedMessage: labels.unauthorized,
+    pendingLoginOtp,
+  })
 
   const forgotHref = forgotRoute
     ? formatAdminURL({
@@ -60,7 +57,7 @@ export function LoginForm({
   if (otpStepActive) {
     return (
       <LoginEmailOtpStep
-        autoSend={otpSendOnMount}
+        email={otpEmail}
         disabled={!interactive || pending}
         labels={{
           title: labels.otpTitle,
@@ -78,7 +75,6 @@ export function LoginForm({
           resendWait: labels.otpResendWait,
         }}
         onBack={clearOtpStep}
-        onPendingChange={setPending}
         redirectTo={redirectTo}
       />
     )
@@ -87,7 +83,12 @@ export function LoginForm({
   if (!emailAndPassword) return null
 
   return (
-    <form className={guestForm} method='post' onSubmit={(e) => void onSubmit(e)}>
+    <form
+      {...formValidation}
+      className={guestForm}
+      method='post'
+      onSubmit={(e) => void onSubmit(e)}
+    >
       <div className={guestFormInputWrap}>
         <div className='field-type email'>
           <label className='field-label' htmlFor='field-email'>
@@ -106,7 +107,11 @@ export function LoginForm({
           revealShow={labels.revealShow}
         />
       </div>
-      {forgotHref ? <GuestAuthLink href={forgotHref}>{labels.forgotPassword}</GuestAuthLink> : null}
+      {forgotHref ? (
+        <GuestAuthLink className='access-guest-field-recovery' href={forgotHref}>
+          {labels.forgotPassword}
+        </GuestAuthLink>
+      ) : null}
       <div className='form-submit'>
         <Button
           buttonStyle='primary'

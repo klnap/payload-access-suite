@@ -2,18 +2,18 @@
 
 import { Button, toast } from '@payloadcms/ui'
 import { type SubmitEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { useAccessSuiteTranslation } from '../../../../../../shared/i18n/use-access-suite-translation'
+import { redirectAfterAuth } from '../../../../../../shared/ui/auth-redirect'
 import { GuestPage } from '../../../../../../shared/ui/guest/guest-page'
 import { guestForm, guestFormInputWrap } from '../../../../../../shared/ui/guest/guest-payload-form'
 import { LOGIN_OTP_LENGTH } from '../../config/login-otp.config'
 import { sendLoginOtp, verifyLoginOtp } from '../login-otp-api'
+import { useOtpResend } from '../use-otp-resend'
 import { OtpCodeField } from './otp-code-field'
-
-const RESEND_COOLDOWN_SEC = 30
 
 type Props = {
   redirectTo: string
-  /** True right after password sign-in issued the challenge: send the first code on mount. */
-  autoSend?: boolean
+  email?: string
   disabled?: boolean
   labels: {
     title: string
@@ -28,121 +28,164 @@ type Props = {
     resendWait: string
   }
   onBack: () => void
-  onPendingChange?: (pending: boolean) => void
 }
 
-export function LoginEmailOtpStep({
-  redirectTo,
-  autoSend,
-  disabled,
-  labels,
-  onBack,
-  onPendingChange,
-}: Props) {
+export function LoginEmailOtpStep({ redirectTo, email, disabled, labels, onBack }: Props) {
+  const { t } = useAccessSuiteTranslation()
   const [code, setCode] = useState('')
+  const [feedback, setFeedback] = useState<
+    | 'invalid'
+    | 'expired'
+    | 'rejected'
+    | 'sendFailed'
+    | 'resendFailed'
+    | 'resent'
+    | 'sendLimited'
+    | 'challengeEnded'
+    | 'verifyLimited'
+  >()
+  const codeInvalid = feedback === 'invalid' || feedback === 'expired'
+  const [pending, setPending] = useState<'send' | 'verify' | null>(email ? 'send' : null)
+  const inFlight = useRef(false)
+  const [delivered, setDelivered] = useState(false)
   const autoSendAttempted = useRef(false)
-  const [resendIn, setResendIn] = useState(RESEND_COOLDOWN_SEC)
+  const { countdown, start } = useOtpResend()
+  const busy = disabled || pending !== null
+  const ended = feedback === 'challengeEnded'
+  const complete = code.length === LOGIN_OTP_LENGTH && /^[0-9]+$/.test(code)
 
-  const sendOtp = useCallback(async () => {
-    onPendingChange?.(true)
-    try {
-      const ok = await sendLoginOtp()
-      if (!ok) {
-        toast.error(labels.sendFailed)
-        return false
+  const sendOtp = useCallback(
+    async (initial: boolean) => {
+      if (inFlight.current) return
+      inFlight.current = true
+      setPending('send')
+      setFeedback(undefined)
+      const result = await sendLoginOtp()
+      if (result.ok) {
+        start()
+        setDelivered(true)
+        setCode('')
+        if (!initial) setFeedback('resent')
+      } else {
+        if (result.retryAfter) start(result.retryAfter)
+        if (result.reason === 'challengeEnded') setCode('')
+        setFeedback(result.reason ?? (initial ? 'sendFailed' : 'resendFailed'))
       }
-      setResendIn(RESEND_COOLDOWN_SEC)
-      return true
-    } catch {
-      toast.error(labels.sendFailed)
-      return false
-    } finally {
-      onPendingChange?.(false)
-    }
-  }, [labels.sendFailed, onPendingChange])
-
-  useEffect(() => {
-    if (!autoSend || autoSendAttempted.current) return
-    autoSendAttempted.current = true
-    void sendOtp()
-  }, [autoSend, sendOtp])
-
-  useEffect(() => {
-    if (resendIn <= 0) return
-    const timer = window.setInterval(() => {
-      setResendIn((s) => (s > 0 ? s - 1 : 0))
-    }, 1000)
-    return () => window.clearInterval(timer)
-  }, [resendIn])
-
-  const onSubmit = useCallback(
-    async (event: SubmitEvent<HTMLFormElement>) => {
-      event.preventDefault()
-      if (disabled || code.trim().length < LOGIN_OTP_LENGTH) return
-      onPendingChange?.(true)
-      try {
-        const ok = await verifyLoginOtp(code.trim())
-        if (!ok) {
-          toast.error(labels.invalid)
-          return
-        }
-        window.location.assign(redirectTo)
-      } catch {
-        toast.error(labels.invalid)
-      } finally {
-        onPendingChange?.(false)
-      }
+      inFlight.current = false
+      setPending(null)
     },
-    [code, disabled, labels.invalid, onPendingChange, redirectTo]
+    [start]
   )
 
+  useEffect(() => {
+    if (!email || autoSendAttempted.current) return
+    autoSendAttempted.current = true
+    void sendOtp(true)
+  }, [email, sendOtp])
+
+  async function onSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy || ended || inFlight.current || !complete) return
+    inFlight.current = true
+    setPending('verify')
+    setFeedback(undefined)
+    const result = await verifyLoginOtp(code)
+    if (result === 'verified') {
+      redirectAfterAuth(redirectTo, 'signed-in')
+      return
+    }
+    setFeedback(result)
+    if (result !== 'rejected') setCode('')
+    inFlight.current = false
+    setPending(null)
+  }
+
+  const error =
+    feedback === 'invalid'
+      ? labels.invalid
+      : feedback === 'sendFailed'
+        ? labels.sendFailed
+        : feedback && feedback !== 'resent'
+          ? t(`accessSuite:views:otp:${feedback}`)
+          : null
+  const message = feedback === 'resent' ? t('accessSuite:views:otp:resent') : error
+  useEffect(() => {
+    if (!message) return
+    const notify = feedback === 'resent' ? toast.success : toast.error
+    notify(message, { id: 'access-otp' })
+  }, [feedback, message])
+  const [before, after] =
+    email && delivered
+      ? t('accessSuite:views:otp:descriptionWithEmail', { email: '__EMAIL__' }).split('__EMAIL__')
+      : []
+
   return (
-    <GuestPage>
+    <GuestPage className='access-otp'>
       <GuestPage.Header>
         <GuestPage.Title>{labels.title}</GuestPage.Title>
-        <GuestPage.Description>{labels.description}</GuestPage.Description>
+        <GuestPage.Description>
+          {email && after !== undefined ? (
+            <>
+              {before}
+              {before?.trim() ? <br /> : null}
+              <strong>
+                <bdi>{email}</bdi>
+              </strong>
+              {after}
+            </>
+          ) : (
+            labels.description
+          )}
+        </GuestPage.Description>
       </GuestPage.Header>
       <GuestPage.Content>
         <form className={guestForm} method='post' onSubmit={(e) => void onSubmit(e)}>
           <div className={guestFormInputWrap}>
             <div className='field-type'>
-              <span className='field-label' id='access-otp-label'>
+              <span className='access-guest-sr-only' id='access-otp-label'>
                 {labels.codeAriaLabel}
               </span>
               <OtpCodeField
                 codeAriaLabel={labels.codeAriaLabel}
                 digitAriaLabel={labels.digitAriaLabel}
-                disabled={disabled}
+                disabled={busy || ended}
                 labelledBy='access-otp-label'
-                onValueChange={setCode}
+                invalid={codeInvalid}
+                onValueChange={(value) => {
+                  setFeedback(undefined)
+                  setCode(value)
+                }}
                 value={code}
               />
             </div>
           </div>
+          <span hidden id='access-otp-error'>
+            {codeInvalid ? error : null}
+          </span>
           <div className='access-guest-actions'>
             <div className='form-submit'>
               <Button
                 buttonStyle='primary'
-                disabled={disabled || code.length < LOGIN_OTP_LENGTH}
+                disabled={busy || ended || !complete}
                 margin={false}
                 size='large'
                 type='submit'
               >
-                {labels.verify}
+                {pending === 'verify' ? t('accessSuite:views:otp:verifying') : labels.verify}
               </Button>
             </div>
             <div className='access-otp-resend'>
-              {resendIn > 0 ? (
+              {ended ? null : countdown ? (
                 <span className='access-otp-resend-label'>
-                  {labels.resendWait.replace('__SECONDS__', String(resendIn))}
+                  {labels.resendWait.replace('__SECONDS__', countdown)}
                 </span>
               ) : (
                 <Button
                   buttonStyle='none'
                   className='access-otp-resend-action'
-                  disabled={disabled}
+                  disabled={busy || ended}
                   margin={false}
-                  onClick={() => void sendOtp()}
+                  onClick={() => void sendOtp(false)}
                   size='small'
                   type='button'
                 >
@@ -153,7 +196,7 @@ export function LoginEmailOtpStep({
           </div>
         </form>
       </GuestPage.Content>
-      <GuestPage.Back disabled={disabled} onClick={onBack}>
+      <GuestPage.Back disabled={busy} onClick={onBack}>
         {labels.back}
       </GuestPage.Back>
     </GuestPage>

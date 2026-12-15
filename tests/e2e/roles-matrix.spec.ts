@@ -13,15 +13,26 @@ test.describe('Roles permissions matrix', () => {
 
     const matrix = page.getByRole('region', { name: 'Role permissions' })
     await expect(matrix).toBeVisible()
-    const blockField = matrix.locator(
+    await expect(
+      matrix.locator(
+        'input[name^="pas-sessions-"],input[name^="pas-accounts-"],input[name^="pas-verifications-"]'
+      )
+    ).toHaveCount(0)
+    const blockSelector =
       'input[name="private-projects.details.private-project-details.summary-read"]'
-    )
+    const blockField = matrix.locator(blockSelector)
     const privateProjects = matrix
       .locator('.access-matrix-card')
       .filter({ has: page.locator('input[name="private-projects-read"]') })
     await privateProjects.locator('.access-matrix-expand').click()
     await privateProjects.getByRole('button', { name: 'Expand Private Project Details' }).click()
     await expect(blockField).toBeVisible()
+    const row = privateProjects
+      .locator('.access-matrix-row-grid')
+      .filter({ has: page.locator(blockSelector) })
+    const padding = await row.evaluate((el) => getComputedStyle(el).paddingBlockStart)
+    expect(Number.parseFloat(padding)).toBeGreaterThanOrEqual(8)
+    await expect(page.locator('.access-matrix-heads-row')).not.toContainText(/resource/i)
     const initial = await blockField.isChecked()
     await blockField.setChecked(!initial)
     await expect(blockField).toBeChecked({ checked: !initial })
@@ -35,6 +46,30 @@ test.describe('Roles permissions matrix', () => {
       await expect(
         page.getByRole('listitem').filter({ hasText: new RegExp(`^${operation}$`) })
       ).toBeVisible()
+    }
+
+    const headings = page.locator('.access-matrix-heads-row [role="listitem"]')
+    const cells = privateProjects.locator(
+      '.access-matrix-header .access-matrix-row-grid > span:nth-child(n + 3)'
+    )
+    await expect(cells).toHaveCount(await headings.count())
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 720 })
+      await matrix.evaluate((el) => {
+        el.scrollLeft = el.scrollWidth
+      })
+      const offset = await matrix.evaluate((el) => el.scrollLeft)
+      if (width <= 390) expect(offset).toBeGreaterThan(0)
+      await expect
+        .poll(() => page.locator('.access-matrix-heads-scroll').evaluate((el) => el.scrollLeft))
+        .toBe(offset)
+      for (const [index, heading] of (await headings.all()).entries()) {
+        const head = await heading.boundingBox()
+        const cell = await cells.nth(index).boundingBox()
+        expect(cell?.width).toBeGreaterThanOrEqual(72)
+        expect(cell?.x).toBeCloseTo(head?.x ?? -1, 0)
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     }
 
     await page.goto(`${accessSuiteE2eBaseUrl}/collections/roles`)

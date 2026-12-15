@@ -1,11 +1,23 @@
 'use client'
 
-import { Form, RenderFields, useAuth, useConfig, useForm, useServerFunctions } from '@payloadcms/ui'
+import {
+  Button,
+  Form,
+  RenderFields,
+  toast,
+  useAuth,
+  useConfig,
+  useForm,
+  useServerFunctions,
+  useTranslation,
+} from '@payloadcms/ui'
 import { abortAndIgnore, handleAbortRef } from '@payloadcms/ui/shared'
 import type { ClientField, Data, FormState } from 'payload'
 import { type MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useAccessSuiteTranslation } from '../../../../shared/i18n/use-access-suite-translation'
+import { useDocumentValidation } from '../../../../shared/ui/use-document-validation'
 
-/** What the drawer asks of the native form: the validated values, or `null` after showing field errors. */
+/** What the drawer asks of the native form: the validated values, or `null` after validation fails. */
 export type InviteProfileHandle = { collect: () => Promise<Data | null> }
 
 type AnyField = ClientField & {
@@ -99,6 +111,7 @@ function Bridge({
   onValues: MutableRefObject<((data: Data) => void) | null>
 }) {
   // Read from the context object at call time: Payload replaces its `submit` on every render.
+  useDocumentValidation()
   const form = useForm()
   useEffect(() => {
     handleRef.current = {
@@ -107,10 +120,13 @@ function Bridge({
         onValues.current = (data) => {
           values = data
         }
-        // Native validation runs first (and shows its errors in place); `onSubmit` only fires when valid.
-        await form.submit({})
-        onValues.current = null
-        return values
+        // Native validation runs first; `onSubmit` only fires when valid.
+        try {
+          await form.submit({})
+          return values
+        } finally {
+          onValues.current = null
+        }
       },
     }
     return () => {
@@ -128,10 +144,15 @@ function Bridge({
 export function InviteProfileFields({
   handleRef,
   names: profileNames,
+  onReady,
 }: {
   handleRef: MutableRefObject<InviteProfileHandle | null>
   names: readonly string[]
+  onReady: (ready: boolean) => void
 }) {
+  const { t } = useAccessSuiteTranslation()
+  const { i18n } = useTranslation()
+  const [failed, setFailed] = useState(false)
   const { config, getEntityConfig } = useConfig()
   const { permissions } = useAuth()
   const { getFormState } = useServerFunctions()
@@ -186,16 +207,33 @@ export function InviteProfileFields({
   )
 
   useEffect(() => {
-    if (fields.length === 0) return
+    onReady(fields.length === 0 || initialState !== null)
+    if (fields.length === 0 || initialState || failed) return
     let live = true
-    void build(undefined, false).then((state) => {
-      if (live && state) setInitialState(state)
-    })
+    const fail = () => {
+      if (!live) return
+      toast.error(t('accessSuite:rbac:inviteProfileLoadFailed'))
+      setFailed(true)
+    }
+    void build(undefined, false)
+      .then((state) => {
+        if (!live) return
+        if (state) setInitialState(state)
+        else fail()
+      })
+      .catch(fail)
     return () => {
       live = false
       if (abortRef.current) abortAndIgnore(abortRef.current)
     }
-  }, [build, fields.length])
+  }, [build, fields.length, initialState, failed, onReady, t])
+
+  if (failed)
+    return (
+      <Button buttonStyle='secondary' type='button' onClick={() => setFailed(false)}>
+        {t('accessSuite:rbac:inviteProfileRetry')}
+      </Button>
+    )
 
   if (fields.length === 0 || !initialState) return null
   return (
@@ -206,8 +244,16 @@ export function InviteProfileFields({
         async ({ formState, submitted }) =>
           (await build(formState, Boolean(submitted))) ?? formState,
       ]}
-      // Payload's own server-side validation before submit: invalid values block sending and show in place.
-      beforeSubmit={[async ({ formState }) => (await build(formState, true)) ?? formState]}
+      // Payload returns early on invalid beforeSubmit state, before its normal error toast.
+      beforeSubmit={[
+        async ({ formState }) => {
+          const state = (await build(formState, true)) ?? formState
+          if (Object.values(state).some((field) => field.valid === false)) {
+            toast.error(i18n.t('error:correctInvalidFields'))
+          }
+          return state
+        },
+      ]}
       onSubmit={(_fields, data) => onValues.current?.(data)}
     >
       <Bridge handleRef={handleRef} onValues={onValues} />

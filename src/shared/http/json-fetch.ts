@@ -3,6 +3,7 @@ import { accessSuiteAuthApiUrl } from '../paths/auth-api-path'
 export class HttpJsonError extends Error {
   readonly status: number
   readonly code?: string
+  retryAfterSeconds?: number
 
   constructor(message: string, status: number, code?: string) {
     super(message)
@@ -67,7 +68,12 @@ export async function postAuthJson<T extends JsonRecord = JsonRecord>(
   if (!res.ok) {
     const code = typeof data.code === 'string' ? data.code : undefined
     const message = authError || String(data.message ?? `Request failed (${res.status})`)
-    throw new HttpJsonError(message, res.status, code)
+    const error = new HttpJsonError(message, res.status, code)
+    if (res.status === 429) {
+      const seconds = Number(res.headers.get('Retry-After') ?? res.headers.get('X-Retry-After'))
+      if (Number.isSafeInteger(seconds) && seconds > 0) error.retryAfterSeconds = seconds
+    }
+    throw error
   }
   if (authError) {
     const code = typeof data.code === 'string' ? data.code : undefined

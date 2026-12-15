@@ -6,11 +6,11 @@ import { tv } from 'tailwind-variants'
 
 import { useAccessSuiteTranslation } from '../../../../shared/i18n/use-access-suite-translation'
 import { MatrixColumnHeads } from './matrix-heads'
-import { matrixMinWidthPx } from './matrix-tw'
+import { matrixMinWidth } from './matrix-tw'
 
 const componentStyles = tv({
   slots: {
-    matrixPermissionsFrame: 'access-permissions-matrix w-full max-w-none',
+    matrixPermissionsFrame: 'access-permissions-matrix w-full min-w-0',
     matrixPermissionsFrame2: [
       'access-matrix-heads-band sticky top-[var(--doc-controls-height,0px)] z-[3]',
       'mb-8 -mx-[var(--gutter-h)] border-b border-[var(--theme-elevation-100)]',
@@ -31,8 +31,7 @@ type Props = {
 
 export function MatrixPermissionsFrame({ ops, children }: Props) {
   const { t } = useAccessSuiteTranslation()
-  const minWidth = matrixMinWidthPx(ops.length)
-  const widthStyle = { minWidth: `${minWidth}px` } satisfies CSSProperties
+  const widthStyle = { minWidth: matrixMinWidth(ops.length) } satisfies CSSProperties
   const headsScrollRef = useRef<HTMLDivElement>(null)
   const bodyScrollRef = useRef<HTMLDivElement>(null)
 
@@ -64,20 +63,16 @@ export function MatrixPermissionsFrame({ ops, children }: Props) {
             </div>
           </div>
         </div>
-        {/* Extends the gutter on both sides so category dividers match the operation header separator. */}
         <div
-          className='-mx-[var(--gutter-h)] w-[calc(100%+var(--gutter-h)*2)] min-w-0 overflow-x-auto overflow-y-visible px-[var(--gutter-h)]'
+          className='access-matrix-scroll w-full min-w-0 overflow-x-auto'
+          aria-label={t('accessSuite:rbac:matrixRolePermissionsAria')}
+          role='region'
+          tabIndex={0}
           onScroll={syncHeadsToBody}
           ref={bodyScrollRef}
         >
           <div style={widthStyle}>
-            <div
-              aria-label={t('accessSuite:rbac:matrixRolePermissionsAria')}
-              className={componentStyles.matrixPermissionsFrame4()}
-              role='region'
-            >
-              {children}
-            </div>
+            <div className={componentStyles.matrixPermissionsFrame4()}>{children}</div>
           </div>
         </div>
       </div>

@@ -3,7 +3,6 @@
 import {
   Button,
   Drawer,
-  FieldError,
   FieldLabel,
   ReactSelect,
   TextInput,
@@ -19,6 +18,7 @@ import { HttpJsonError, postJson } from '../../../../shared/http/json-fetch'
 import { tAccessSuite } from '../../../../shared/i18n/t-access-suite'
 import { useAccessSuiteTranslation } from '../../../../shared/i18n/use-access-suite-translation'
 import { API_PATH } from '../../../../shared/paths/api-paths'
+import { invalidAttributes } from '../../../../shared/ui/form-validation'
 import { LIST_HEADER_PILL_ACTION_CLASS } from '../../../../shared/ui/list-header-actions'
 import { INVITE_API_ERROR } from '../../http/invite-api-errors'
 import { InviteProfileFields, type InviteProfileHandle } from './invite-profile-fields'
@@ -54,7 +54,7 @@ function inviteErrorMessage(
   return tAccessSuite(t, 'accessSuite:rbac:inviteFailed')
 }
 
-/** Conflicts about the email belong next to the Email field; everything else is a notification. */
+/** Focus the email input for conflicts the caller can correct. */
 function isEmailConflict(err: unknown): boolean {
   return (
     err instanceof HttpJsonError &&
@@ -90,6 +90,7 @@ export function InviteDrawer({
   const [roleIds, setRoleIds] = useState<string[]>([])
   const [errors, setErrors] = useState<InviteFormErrors>({})
   const [pending, setPending] = useState(false)
+  const [profileReady, setProfileReady] = useState(false)
   const profile = useRef<InviteProfileHandle | null>(null)
   const canAssignRoles = roleOptions.length > 0
 
@@ -105,17 +106,24 @@ export function InviteDrawer({
   }
 
   const submit = async () => {
-    if (pending) return
+    if (pending || !profileReady || !canAssignRoles) return
     const found = validate()
     setErrors(found)
-    // The host's own fields are validated by Payload's form; invalid ones show their errors in place.
-    const data = profile.current ? await profile.current.collect() : {}
-    if (Object.keys(found).length > 0 || data === null) return
+    const invalid = Object.keys(found)[0]
+    if (invalid) {
+      toast.error(Object.values(found)[0])
+      document
+        .getElementById(invalid === 'roles' ? 'invite-roles' : `field-invite-${invalid}`)
+        ?.focus()
+      return
+    }
     setPending(true)
     try {
+      // Keep submission locked while Payload validates the host's own profile fields.
+      const data = profile.current ? await profile.current.collect() : {}
+      if (data === null) return
       const body = await postJson<{
         invitationId?: string
-        inviteUrl?: string
         emailSent?: boolean
       }>(API_PATH.invitations.invite, {
         email: email.trim(),
@@ -129,9 +137,6 @@ export function InviteDrawer({
         toast.error(tAccessSuite(t, 'accessSuite:rbac:inviteCreatedEmailFailed'))
       } else {
         toast.success(tAccessSuite(t, 'accessSuite:rbac:inviteSentSuccess'))
-      }
-      if (body.inviteUrl && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        void navigator.clipboard.writeText(body.inviteUrl).catch(() => {})
       }
       closeModal(drawerSlug)
       setEmail('')
@@ -148,10 +153,10 @@ export function InviteDrawer({
       })
     } catch (err) {
       // Failed requests keep the entered values so the administrator can correct and retry.
+      toast.error(inviteErrorMessage(t, err))
       if (isEmailConflict(err)) {
         setErrors({ email: inviteErrorMessage(t, err) })
-      } else {
-        toast.error(inviteErrorMessage(t, err))
+        document.getElementById('field-invite-email')?.focus()
       }
     } finally {
       setPending(false)
@@ -185,19 +190,16 @@ export function InviteDrawer({
               required
             />
             <TextInput
+              readOnly={pending}
               onChange={(e: ChangeEvent<HTMLInputElement>) => {
                 setEmail(e.target.value)
                 if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }))
               }}
               path='invite-email'
               required
+              htmlAttributes={invalidAttributes(errors.email)}
               showError={Boolean(errors.email)}
               value={email}
-            />
-            <FieldError
-              message={errors.email}
-              path='invite-email'
-              showError={Boolean(errors.email)}
             />
           </div>
           <div className='flex flex-col gap-[var(--spacing-field,1.5rem)] sm:flex-row'>
@@ -208,19 +210,16 @@ export function InviteDrawer({
                 required
               />
               <TextInput
+                readOnly={pending}
                 onChange={(e: ChangeEvent<HTMLInputElement>) => {
                   setFirstName(e.target.value)
                   if (errors.firstName) setErrors((prev) => ({ ...prev, firstName: undefined }))
                 }}
                 path='invite-firstName'
                 required
+                htmlAttributes={invalidAttributes(errors.firstName)}
                 showError={Boolean(errors.firstName)}
                 value={firstName}
-              />
-              <FieldError
-                message={errors.firstName}
-                path='invite-firstName'
-                showError={Boolean(errors.firstName)}
               />
             </div>
             <div className='min-w-0 flex-1'>
@@ -230,23 +229,24 @@ export function InviteDrawer({
                 required
               />
               <TextInput
+                readOnly={pending}
                 onChange={(e: ChangeEvent<HTMLInputElement>) => {
                   setLastName(e.target.value)
                   if (errors.lastName) setErrors((prev) => ({ ...prev, lastName: undefined }))
                 }}
                 path='invite-lastName'
                 required
+                htmlAttributes={invalidAttributes(errors.lastName)}
                 showError={Boolean(errors.lastName)}
                 value={lastName}
               />
-              <FieldError
-                message={errors.lastName}
-                path='invite-lastName'
-                showError={Boolean(errors.lastName)}
-              />
             </div>
           </div>
-          <InviteProfileFields handleRef={profile} names={profileFieldNames} />
+          <InviteProfileFields
+            handleRef={profile}
+            names={profileFieldNames}
+            onReady={setProfileReady}
+          />
           <div>
             <FieldLabel
               htmlFor='invite-roles'
@@ -254,6 +254,8 @@ export function InviteDrawer({
               required
             />
             <ReactSelect
+              disabled={pending || !canAssignRoles}
+              aria-invalid={Boolean(errors.roles)}
               inputId='invite-roles'
               isClearable
               isMulti
@@ -267,17 +269,15 @@ export function InviteDrawer({
               placeholder={tAccessSuite(t, 'accessSuite:rbac:inviteSelectRole')}
               value={roleOptions.filter((o) => roleIds.includes(o.value))}
             />
-            <FieldError
-              message={errors.roles}
-              path='invite-roles'
-              showError={Boolean(errors.roles)}
-            />
+            {!canAssignRoles ? (
+              <p role='status'>{tAccessSuite(t, 'accessSuite:rbac:inviteNoRolesAvailable')}</p>
+            ) : null}
           </div>
           <div>
             <Button
               buttonStyle='primary'
               className='mt-2'
-              disabled={pending || !canAssignRoles}
+              disabled={pending || !canAssignRoles || !profileReady}
               onClick={() => void submit()}
             >
               {pending

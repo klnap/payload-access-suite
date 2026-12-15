@@ -49,7 +49,8 @@ const ROLE_MATRIX_FIELD_CLASS = 'access-role-matrix-field'
 function permissionMatrixFields(
   register?: NormalizedRbacRegisterItem[],
   categories?: RbacMatrixCategory[],
-  resourceOverrides?: Record<string, RbacResourceOptions>
+  resourceOverrides?: Record<string, RbacResourceOptions>,
+  excludedResources?: readonly string[]
 ): Field[] {
   return [
     {
@@ -77,7 +78,12 @@ function permissionMatrixFields(
         components: {
           Field: '@klnap/payload-access-suite/client#PermissionsCollections',
         },
-        custom: buildMatrixFieldCustom({ register, categories, resourceOverrides }),
+        custom: buildMatrixFieldCustom({
+          register,
+          categories,
+          resourceOverrides,
+          excludedResources,
+        }),
       } as Field['admin'],
     } as Field,
   ]
@@ -88,7 +94,8 @@ export function createRolesCollection(
   register?: NormalizedRbacRegisterItem[],
   categories?: RbacMatrixCategory[],
   resourceOverrides?: Record<string, RbacResourceOptions>,
-  usersSlug = 'users'
+  usersSlug = 'users',
+  excludedResources?: readonly string[]
 ): CollectionConfig {
   return {
     slug: rolesCollectionSlug,
@@ -161,12 +168,12 @@ export function createRolesCollection(
         },
         {
           name: 'description',
-          type: 'richText',
+          type: 'textarea',
           admin: {
             className: 'access-role-description',
           },
         },
-        ...permissionMatrixFields(register, categories, resourceOverrides),
+        ...permissionMatrixFields(register, categories, resourceOverrides, excludedResources),
       ]),
       ROLES_LIST_COLUMNS
     ),
