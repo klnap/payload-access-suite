@@ -2,7 +2,7 @@ import { tv } from 'tailwind-variants'
 
 const matrixGridStyles = tv({
   base: [
-    'grid w-full min-w-full items-center gap-x-[calc(var(--base)*0.45)] [grid-template-columns:var(--access-matrix-cols)]',
+    'grid w-full min-w-full items-center gap-x-[10px] [grid-template-columns:var(--access-matrix-cols)]',
   ],
 })
 
@@ -10,24 +10,17 @@ const matrixGridStyles = tv({
 
 export const MATRIX_COLS_VAR = '--access-matrix-cols'
 
-const CHECK_COL = '2.25rem'
-/** Minimum label track keeps names readable while leaving operation columns right-aligned. */
-const LABEL_MIN_COL_REM = 12
-/** Operation column width. */
-const OP_COL_PX = 72
-/** Indentation per nesting level; moves the label cell, chevron slot included. */
+const OP_COL_PX = 80
 export const MATRIX_TREE_INDENT_PX = 24
-/** Trailing track reserved for the expand/collapse chevron. */
-const CHEVRON_COL_REM = 4.25
 
 export function entityGrid(opsCount: number): string {
-  return `${CHECK_COL} minmax(${LABEL_MIN_COL_REM}rem, 1fr) repeat(${opsCount}, ${OP_COL_PX}px) ${CHEVRON_COL_REM}rem`
+  return `36px minmax(0, 1fr) repeat(${opsCount}, ${OP_COL_PX}px)`
 }
 
-export function matrixMinWidthPx(opsCount: number): number {
-  const px = 16
-  const rem = (n: number) => n * px
-  return rem(2.25) + rem(LABEL_MIN_COL_REM) + opsCount * OP_COL_PX + rem(CHEVRON_COL_REM) + rem(2)
+// Inset on both sides, bulk selector, resource track, and a 10px gap between tracks.
+export function matrixMinWidth(opsCount: number): string {
+  const fixed = 32 + 36 + 10 + opsCount * (OP_COL_PX + 10)
+  return `calc(${fixed}px + var(--access-resource-width, 288px))`
 }
 
 /** Shared empty-state copy under matrix tabs / field blocks. */
@@ -46,7 +39,7 @@ const matrixOpColumn = tv({
   base: 'flex w-full items-center justify-center justify-self-center',
   variants: {
     variant: {
-      body: 'min-h-[calc(var(--base)*2.25)]',
+      body: 'min-h-[32px]',
       head: 'min-h-0 py-0',
     },
   },

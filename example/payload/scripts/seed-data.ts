@@ -49,7 +49,7 @@ export const ROLES: Record<string, ReturnType<typeof roleGrants>> = {
       homepage: { read: true, update: true, publish: true },
       'site-settings': { read: true, update: true },
     },
-    { 'editorial-calendar': { read: true, manage: true } }
+    { 'editorial-calendar': { read: true } }
   ),
   'Managing Editor': roleGrants(
     {
@@ -60,7 +60,7 @@ export const ROLES: Record<string, ReturnType<typeof roleGrants>> = {
       media: full,
     },
     { homepage: { read: true, update: true }, 'site-settings': { read: true } },
-    { 'editorial-calendar': { read: true, manage: true } }
+    { 'editorial-calendar': { read: true } }
   ),
   'Content Editor': roleGrants(
     {
@@ -114,7 +114,7 @@ export const ROLES: Record<string, ReturnType<typeof roleGrants>> = {
       homepage: { read: true, update: true, publish: true },
       'site-settings': { read: true, update: true },
     },
-    { 'editorial-calendar': { read: true, manage: true } }
+    { 'editorial-calendar': { read: true } }
   ),
   'Integration Engineer': roleGrants({
     'api-tokens': { read: true, create: true, update: true },

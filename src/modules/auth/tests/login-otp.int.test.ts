@@ -490,6 +490,7 @@ describe.skipIf(!intDatabaseConfigured)('login email OTP (Better Auth twoFactor,
     const { challenge, code } = await startChallenge(email)
     const res = await verify(challenge, wrongCode(code))
     expect(res.status).toBeGreaterThanOrEqual(400)
+    expect((await json(res)).code).toBe('INVALID_CODE')
     expect(cookieFrom(res, 'session_token')).toBeNull()
   })
 
@@ -501,6 +502,7 @@ describe.skipIf(!intDatabaseConfigured)('login email OTP (Better Auth twoFactor,
     )
     const res = await verify(challenge, code)
     expect(res.status).toBe(400)
+    expect((await json(res)).code).toBe('OTP_HAS_EXPIRED')
     expect(cookieFrom(res, 'session_token')).toBeNull()
   })
 
@@ -548,9 +550,15 @@ describe.skipIf(!intDatabaseConfigured)('login email OTP (Better Auth twoFactor,
     expect(
       (await call(ACCESS_SUITE_AUTH_ROUTES.emailAndPassword.loginOtp.send, {}, challenge)).status
     ).toBe(200)
-    expect(
-      (await call(ACCESS_SUITE_AUTH_ROUTES.emailAndPassword.loginOtp.send, {}, challenge)).status
-    ).toBe(429)
+    const limited = await call(
+      ACCESS_SUITE_AUTH_ROUTES.emailAndPassword.loginOtp.send,
+      {},
+      challenge
+    )
+    expect(limited.status).toBe(429)
+    const retryAfter = Number(limited.headers.get('X-Retry-After'))
+    expect(retryAfter).toBeGreaterThan(0)
+    expect(retryAfter).toBeLessThanOrEqual(30)
     expect(sent.filter((m) => m.to === email)).toHaveLength(1)
   })
 

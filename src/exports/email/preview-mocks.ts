@@ -6,6 +6,7 @@ import {
   buildSetPasswordEmailCopy,
 } from '../../plugin/email/build-email-copy'
 import { defaultEmailTheme } from '../../shared/email/rendering/resolve-email-render-context'
+import { payloadEmailLogo } from '../../shared/email/theme/payload-email-logo'
 import type { EmailBrand, EmailRenderContext } from '../../shared/email/types'
 import { emailTranslationsEn } from '../../shared/i18n/email-translations'
 import type { EmailTranslationKey } from '../../shared/i18n/t-access-suite'
@@ -18,7 +19,7 @@ const previewAdminRoute = readPayloadAdminRoute(
 
 const previewServerURL = 'http://localhost:4000'
 
-const mockBrand: EmailBrand = { kind: 'none' }
+const mockBrand: EmailBrand = { ...payloadEmailLogo }
 
 function mockContext(): EmailRenderContext {
   const tree = emailTranslationsEn

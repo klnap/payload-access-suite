@@ -3,6 +3,7 @@ import { emailTranslationsEn } from '../../i18n/email-translations'
 import type { EmailTranslationKey } from '../../i18n/t-access-suite'
 import { absolutizePublicUrl, readPayloadAdminRoute } from '../../paths/admin-absolute-url'
 import { emailDesign } from '../theme/email-design-tokens'
+import { payloadEmailLogo } from '../theme/payload-email-logo'
 import type {
   EmailBrand,
   EmailLogo,
@@ -74,7 +75,7 @@ async function resolveBrand(args: {
   serverURL: string
 }): Promise<EmailBrand> {
   const logo = args.options.logo
-  if (!logo) return { kind: 'none' }
+  if (!logo) return { ...payloadEmailLogo }
   return logoToBrand(args.serverURL, logo)
 }
 

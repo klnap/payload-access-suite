@@ -76,6 +76,9 @@
 
 .access-guest-login .access-guest-helper {
   margin: 6px 0 0;
+  color: var(--theme-elevation-600);
+  font-size: 12px;
+  line-height: 18px;
 }
 
 .access-guest-page__header {
@@ -149,8 +152,66 @@
 }
 
 .access-guest-login .access-password-reveal svg {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1rem;
+  height: 1rem;
+}
+
+.access-guest-login .access-password-reveal {
+  color: var(--theme-elevation-500);
+}
+
+.access-guest-login .access-password-reveal:hover,
+.access-guest-login .access-password-reveal:focus-visible {
+  color: var(--theme-text);
+}
+
+.access-guest-field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--base);
+}
+
+.access-guest-field-head .access-guest-field-recovery {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0;
+  color: var(--theme-elevation-600);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.access-guest-login > .access-guest-field-recovery {
+  align-self: flex-end;
+  margin-top: -14px;
+  margin-bottom: -8px;
+  color: var(--theme-elevation-600);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.access-guest-field-head .access-guest-field-recovery:hover {
+  color: var(--theme-text);
+}
+
+.access-guest-login > .access-guest-field-recovery:hover {
+  color: var(--theme-text);
+}
+
+.access-otp .access-guest-page__description {
+  color: var(--theme-elevation-700);
+  overflow-wrap: anywhere;
+}
+
+.access-otp .access-guest-page__description strong {
+  color: var(--theme-text);
+  font-weight: 600;
+}
+
+.access-guest-login input[aria-invalid="true"],
+.access-account-password-form input[aria-invalid="true"],
+.access-suite-api-token-drawer input[aria-invalid="true"] {
+  border-color: var(--theme-error-500);
 }
 
 .access-guest-login .access-otp-code-field {
@@ -173,12 +234,12 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: var(--base);
+  min-height: 56px;
   aspect-ratio: 1;
   justify-self: center;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--theme-elevation-150);
+  border: 1px solid var(--theme-elevation-450);
   border-radius: var(--style-radius-s);
   background: var(--theme-input-bg);
   color: var(--theme-elevation-800);
@@ -221,11 +282,26 @@
   width: 100%;
 }
 
+.access-guest-login .access-otp .access-guest-actions {
+  gap: 12px;
+}
+
+.access-otp .access-guest-page__back {
+  margin-top: 20px;
+}
+
 .access-guest-login .access-otp-resend {
-  min-height: 1.5em;
+  display: grid;
+  min-height: 32px;
+  place-items: center;
   color: var(--theme-elevation-700);
   line-height: 1.5;
   text-align: center;
+}
+
+.access-otp .access-guest-page__back,
+.access-guest-login .access-otp-resend-action {
+  min-height: 32px;
 }
 
 .access-guest-login .access-otp-resend-label {
@@ -247,47 +323,71 @@
   outline-offset: var(--accessibility-outline-offset);
 }
 
-.access-guest-login .access-guest-ready-actions,
-.access-guest-login .access-generated-password-field__row,
-.access-guest-login .access-generated-password-field__actions {
+.access-guest-login .access-guest-ready-actions {
+  display: grid;
+  gap: calc(var(--base) * 0.6);
+}
+
+.access-generated-password-field > .field-label {
+  display: block;
+  padding-bottom: 8px;
+}
+
+.access-generated-password-field__row {
   display: flex;
   align-items: center;
-  gap: var(--base);
+  padding-inline: calc(var(--base) * 0.6) 4px;
+  min-height: 44px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-input-bg);
 }
 
-.access-guest-login .access-guest-ready-actions {
-  flex-direction: column;
-}
-
-.access-guest-login .access-generated-password-field__row {
-  min-width: 0;
-}
-
-.access-guest-login .access-generated-password-field__value {
-  min-width: 0;
+.access-generated-password-field__value {
   flex: 1;
+  min-width: 0;
   overflow-wrap: anywhere;
+  font-family: var(--font-mono);
 }
 
-.access-auth-icon-action {
-  flex-shrink: 0;
+.access-generated-password-field__actions {
+  display: flex;
+}
+
+.access-generated-password-field__actions .access-auth-icon-action {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--theme-elevation-600);
+}
+
+.access-guest-login .access-generated-password-field__actions svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.access-guest-controls {
+  position: fixed;
+  top: var(--base);
+  inset-inline-end: var(--base);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .access-guest-theme-toggle {
-  position: fixed;
-  top: 16px;
-  inset-inline-end: 16px;
-  z-index: 50;
   display: flex;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 40px;
+  height: 40px;
   align-items: center;
   justify-content: center;
   border: 0;
   padding: 0;
   background: transparent;
   color: var(--theme-elevation-500);
-  font-size: 22px;
+  font-size: 16px;
   cursor: pointer;
 }
 
@@ -297,8 +397,8 @@
 
 .access-guest-theme-toggle__icon {
   display: block;
-  width: 1em;
-  height: 1em;
+  width: 16px;
+  height: 16px;
 }
 
 .access-guest-sr-only {

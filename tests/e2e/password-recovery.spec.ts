@@ -28,7 +28,7 @@ test('password recovery completes once in production and invalidates the previou
     await page.locator('#field-reset-password').fill('Recovery-E2E-9x!Invalid')
     await page.locator('#field-reset-confirm').fill('Recovery-E2E-9x!Invalid')
     await page.getByRole('button', { name: 'Reset password' }).click()
-    await expect(page.locator('p[role="alert"]')).toContainText(
+    await expect(page.locator('.payload-toast-item.toast-error')).toContainText(
       'This link is invalid or has expired.'
     )
 
@@ -54,7 +54,7 @@ test('password recovery completes once in production and invalidates the previou
     await page.locator('#field-reset-password').fill('Recovery-E2E-9x!Expired')
     await page.locator('#field-reset-confirm').fill('Recovery-E2E-9x!Expired')
     await page.getByRole('button', { name: 'Reset password' }).click()
-    await expect(page.locator('p[role="alert"]')).toContainText(
+    await expect(page.locator('.payload-toast-item.toast-error')).toContainText(
       'This link is invalid or has expired.'
     )
 
@@ -77,7 +77,7 @@ test('password recovery completes once in production and invalidates the previou
     await page.locator('#field-reset-password').fill('Recovery-E2E-9x!Changed')
     await page.locator('#field-reset-confirm').fill('Recovery-E2E-9x!Changed')
     await page.getByRole('button', { name: 'Reset password' }).click()
-    await expect(page.locator('p[role="status"]')).toContainText(
+    await expect(page.locator('.payload-toast-item.toast-success')).toContainText(
       'Password updated. You can now sign in.'
     )
     await expect(page).not.toHaveURL(/token=/)
@@ -94,7 +94,7 @@ test('password recovery completes once in production and invalidates the previou
     await page.locator('#field-reset-password').fill('Recovery-E2E-9x!Again')
     await page.locator('#field-reset-confirm').fill('Recovery-E2E-9x!Again')
     await page.getByRole('button', { name: 'Reset password' }).click()
-    await expect(page.locator('p[role="alert"]')).toContainText(
+    await expect(page.locator('.payload-toast-item.toast-error')).toContainText(
       'This link is invalid or has expired.'
     )
 

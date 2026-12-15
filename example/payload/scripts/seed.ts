@@ -401,7 +401,7 @@ for (const token of TOKENS) {
       context: { accessSuiteApiTokenIssue: true },
       data: {
         name: token.name,
-        description: lexical(token.note),
+        description: token.note,
         expiresAt: token.days ? new Date(Date.now() + token.days * 86_400_000).toISOString() : null,
         permissions: token.grants,
       } as never,

@@ -43,6 +43,8 @@ export function PasswordTokenView({
     rateLimited: tAccessSuite(i18n.t, 'accessSuite:views:common:rateLimited'),
     requestFailed: tAccessSuite(i18n.t, 'accessSuite:rbac:passwordUpdateFailed'),
     submitting: tAccessSuite(i18n.t, `accessSuite:views:${view}:submitting`),
+    nextStep: tAccessSuite(i18n.t, 'accessSuite:views:resetPassword:nextStep'),
+    requestNewLink: tAccessSuite(i18n.t, 'accessSuite:views:resetPassword:requestNewLink'),
     success: tAccessSuite(i18n.t, 'accessSuite:views:resetPassword:success'),
     backToLogin: tAccessSuite(i18n.t, 'accessSuite:views:common:backToLogin'),
     revealShow: tAccessSuite(i18n.t, 'accessSuite:views:password:revealShow'),

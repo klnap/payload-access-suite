@@ -86,14 +86,20 @@ export default buildConfig({
   plugins: [
     accessSuite({
       secret: authSecret,
-      auth: { emailAndPassword: { otp: true } },
+      auth: {
+        emailAndPassword: {
+          otp: !(
+            process.env.NODE_ENV === 'development' && process.env.PAS_PLAYGROUND_SKIP_OTP === '1'
+          ),
+        },
+      },
       permissions: {
         models: [
           definePermissionModel({
             id: 'editorial-calendar',
             label: 'Editorial calendar',
             category: 'content',
-            ops: ['read', 'update', 'manage'],
+            ops: ['read', 'update'],
             fields: [
               { path: 'schedule', label: 'Schedule' },
               { path: 'internalNotes', label: 'Internal notes', ops: ['read', 'update'] },

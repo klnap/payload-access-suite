@@ -31,14 +31,14 @@ export function AccountOverviewPanel({ data }: Props) {
       <h2 className='sr-only' id='access-account-overview-heading'>
         {t('accessSuite:rbac:accountNav')}
       </h2>
-      <div className='field-type flex items-start gap-12 mb-[calc(var(--base)*0.5)]'>
+      <div className='field-type flex flex-col items-start gap-4 sm:flex-row sm:gap-12 mb-[calc(var(--base)*0.5)]'>
         <UserAvatarMark
           fallback={data.email}
           firstName={data.firstName}
           lastName={data.lastName}
           size='lg'
         />
-        <div className='flex min-w-0 flex-1 flex-col'>
+        <div className='flex w-full min-w-0 flex-1 flex-col'>
           <div
             className={`${fieldStack} flex flex-col gap-[var(--spacing-field,1.5rem)] sm:flex-row`}
           >

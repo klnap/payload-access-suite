@@ -44,6 +44,20 @@ describe('api-tokens collection', () => {
     })
   })
 
+  test('uses plain text for descriptions and includes the time in expiration', () => {
+    const { collection } = getCollection()
+    const fields = collection.fields.flatMap((field) =>
+      field.type === 'row' ? field.fields : [field]
+    )
+    expect(fields.find((field) => 'name' in field && field.name === 'description')).toMatchObject({
+      type: 'textarea',
+    })
+    expect(fields.find((field) => 'name' in field && field.name === 'expiresAt')).toMatchObject({
+      type: 'date',
+      admin: { date: { pickerAppearance: 'dayAndTime' } },
+    })
+  })
+
   test('assigns creator and digest server-side and discloses plaintext only on create response', async () => {
     const { hooks } = getCollection()
     const req = {

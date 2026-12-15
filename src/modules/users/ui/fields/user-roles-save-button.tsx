@@ -15,9 +15,11 @@ import {
 import type { SaveButtonClientProps } from 'payload'
 import { isSuperAdminRole } from '../../../../core/rbac/is-super-admin-role'
 import { useAccessSuiteTranslation } from '../../../../shared/i18n/use-access-suite-translation'
+import { useDocumentValidation } from '../../../../shared/ui/use-document-validation'
 import { roleIdsOf } from '../../collections/patch/helpers'
 
 export function UserRolesSaveButton(props: SaveButtonClientProps) {
+  useDocumentValidation()
   const { user } = useAuth()
   const { data, initialData, uploadStatus } = useDocumentInfo()
   const roles = useFormFields(([fields]) => fields.roles?.value)

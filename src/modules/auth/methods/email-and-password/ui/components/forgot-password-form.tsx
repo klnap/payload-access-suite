@@ -2,9 +2,9 @@
 
 import { Button, toast } from '@payloadcms/ui'
 import { type FormEvent, useCallback, useState } from 'react'
-
 import { HttpJsonError, postJson } from '../../../../../../shared/http/json-fetch'
 import { API_PATH } from '../../../../../../shared/paths/api-paths'
+import { formValidation } from '../../../../../../shared/ui/form-validation'
 import { GuestPage } from '../../../../../../shared/ui/guest/guest-page'
 import { guestForm } from '../../../../../../shared/ui/guest/guest-payload-form'
 
@@ -12,13 +12,13 @@ type Props = {
   loginHref: string
   labels: {
     title: string
-    instructions: string
     successTitle: string
     backToLogin: string
     email: string
     submit: string
     submitting: string
     success: string
+    rateLimited: string
     error: string
   }
 }
@@ -34,14 +34,17 @@ export function ForgotPasswordForm({ labels, loginHref }: Props) {
       const email = String(new FormData(event.currentTarget).get('email') ?? '')
       try {
         await postJson(API_PATH.users.requestPasswordEmail, { email })
+        toast.success(labels.successTitle)
         setSent(true)
-      } catch (err) {
-        toast.error(err instanceof HttpJsonError ? err.message : labels.error)
+      } catch (error) {
+        toast.error(
+          error instanceof HttpJsonError && error.status === 429 ? labels.rateLimited : labels.error
+        )
       } finally {
         setPending(false)
       }
     },
-    [labels.error]
+    [labels.error, labels.successTitle, labels.rateLimited]
   )
 
   const back = <GuestPage.Back href={loginHref}>{labels.backToLogin}</GuestPage.Back>
@@ -50,7 +53,7 @@ export function ForgotPasswordForm({ labels, loginHref }: Props) {
     return (
       <GuestPage>
         <GuestPage.Header>
-          <GuestPage.Title>{labels.successTitle}</GuestPage.Title>
+          <GuestPage.Title>{labels.title}</GuestPage.Title>
           <GuestPage.Description role='status'>{labels.success}</GuestPage.Description>
         </GuestPage.Header>
         {back}
@@ -62,10 +65,9 @@ export function ForgotPasswordForm({ labels, loginHref }: Props) {
     <GuestPage>
       <GuestPage.Header>
         <GuestPage.Title>{labels.title}</GuestPage.Title>
-        <GuestPage.Description>{labels.instructions}</GuestPage.Description>
       </GuestPage.Header>
       <GuestPage.Content>
-        <form className={guestForm} onSubmit={(e) => void onSubmit(e)}>
+        <form {...formValidation} className={guestForm} onSubmit={(e) => void onSubmit(e)}>
           <div className='login__form__inputWrap'>
             <div className='field-type email'>
               <label className='field-label' htmlFor='field-forgot-email'>

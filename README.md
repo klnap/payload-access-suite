@@ -64,7 +64,7 @@ npx payload-access-suite create-super-admin --email admin@example.com --first-na
 
 The command prompts for the password interactively. Sign in to Payload Admin to configure roles and invite users.
 
-Admin components, routes, translations, and styles are registered automatically. Configure Payload's email adapter for email-dependent workflows. No additional authentication route, provider, or stylesheet import is required.
+Admin components, routes, translations, and styles are registered automatically. Access Suite sets Payload’s toast position to the bottom right across the Admin Panel and public authentication screens. Configure Payload's email adapter for email-dependent workflows. No additional authentication route, provider, or stylesheet import is required.
 
 ## Configuration
 
@@ -120,6 +120,7 @@ accessSuite({
 | Verification code           | 6 digits               |
 | Code lifetime               | 5 minutes              |
 | Incorrect attempts          | 5 per challenge        |
+| Resend interval per client  | 30 seconds             |
 | Login-code issuance         | 5 per account per hour |
 | Trusted device              | Up to 14 days          |
 | Password reset / setup link | 1 hour, single-use     |
@@ -413,7 +414,7 @@ Custom permission models can support machine grants when their application-owned
 | Expired | Cannot authenticate                              |
 | Revoked | Permanently invalid; revocation takes precedence |
 
-Expiration is optional and immutable. Active tokens cannot be deleted. Update tokens individually; bulk updates are refused. Rotate a credential by creating a replacement, verifying the integration, and revoking the old token. Inactive tokens can then be removed. Last-used updates are throttled and best effort.
+Expiration is optional and immutable. Active tokens cannot be deleted. Update tokens individually; bulk updates are refused. Rotate an active token from its detail view. Access Suite creates a replacement with the same name, description, expiration, and grants, then revokes the old credential in one transaction. The new secret is disclosed once after commit. If creation or revocation fails, neither change is committed. Inactive tokens can be removed. Last-used updates are throttled and best effort.
 
 Token management is provided through Payload Admin and its native collection-scoped issuance endpoint. There is no separate API Token CRUD namespace on the Server API.
 
@@ -483,6 +484,8 @@ The `/paths` entrypoint provides `ACCESS_SUITE_AUTH_ROUTES`, `ACCESS_SUITE_AUTH_
 Four built-in templates cover invitations, login OTP, password reset, and password setup. Access Suite owns rendering; Payload owns delivery through its native email adapter.
 
 Password sign-in works without a delivery adapter. Login OTP requires a configured adapter and a successful send operation. Invitation send failures leave invitations pending; privileged password email operations report failures, while public recovery returns a generic acknowledgement. A successful send is not proof of inbox delivery. Access Suite installs no email queue or retry scheduler.
+
+The built-in templates show the Payload logo in light and dark mode by default. Set `email.logo` to replace it with your own images or to use hosted images for clients that block embedded PNGs.
 
 Customize the appearance without replacing templates:
 

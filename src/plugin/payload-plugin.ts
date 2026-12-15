@@ -90,11 +90,17 @@ export function createPayloadPlugin(args: {
     // Module collections share the resolved matrix options for this host configuration. Fill the
     // presentation map once the native definitions are available, before returning config.
     const resourceOverrides: Record<string, RbacResourceOptions> = {}
-    const rbac = createRbacModule(register, args.categories, resourceOverrides, usersSlug)
+    const authStore = createAuthStoreCollectionsFromOptions({ loginOtp: args.loginFlags.loginOtp })
+    const rbac = createRbacModule(
+      register,
+      args.categories,
+      resourceOverrides,
+      usersSlug,
+      authStore.map(({ slug }) => slug)
+    )
     const invitations = args.invitations
       ? createInvitationsModule(args.getAuth, args.sourceAddress)
       : undefined
-    const authStore = createAuthStoreCollectionsFromOptions({ loginOtp: args.loginFlags.loginOtp })
     const auth = createAuthModule({
       usersSlug,
       sourceAddress: args.sourceAddress,
@@ -249,6 +255,7 @@ export function createPayloadPlugin(args: {
     })
 
     const admin = { ...(incoming.admin ?? {}) }
+    admin.toast = { ...admin.toast, position: 'bottom-right' }
     admin.routes = {
       ...(admin.routes ?? {}),
       // Stock `/reset/:token` bypasses custom views — the custom `/reset-password?token=` route replaces it.

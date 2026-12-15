@@ -38,9 +38,7 @@ export function AccountPanelLanguageSettings({ languageOptions }: Props) {
             if (selected.value === i18n.language) return
             void switchLanguage(selected.value as Parameters<typeof switchLanguage>[0])
               .then(() => router.refresh())
-              .catch((error: unknown) =>
-                toast.error(error instanceof Error ? error.message : String(error))
-              )
+              .catch(() => toast.error(t('accessSuite:views:common:genericError')))
           }}
           options={languageOptions}
           value={languageOptions.find((language) => language.value === i18n.language)}

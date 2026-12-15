@@ -5,6 +5,14 @@ import { deriveApiTokenStatus } from '../../../core/rbac/principals'
 
 export { deriveApiTokenStatus }
 
+/** Stable advisory-lock key material for database IDs with equivalent textual forms. */
+export function canonicalApiTokenId(id: string | number): string {
+  const value = String(id)
+  if (/^[+-]?\d+$/.test(value)) return BigInt(value).toString()
+  if (/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(value)) return value.toLowerCase()
+  return value
+}
+
 const TOKEN_PREFIX = `${PAS_PREFIX}_`
 const API_TOKEN_PATTERN = new RegExp(`^${TOKEN_PREFIX}([A-Za-z0-9_-]{43})$`)
 const BEARER_TOKEN = new RegExp(`^Bearer\\s+(${TOKEN_PREFIX}[A-Za-z0-9_-]{43})$`, 'i')

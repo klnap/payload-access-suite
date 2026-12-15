@@ -5,6 +5,7 @@ import { formatAdminURL } from 'payload/shared'
 import { type FormEvent, useCallback, useState } from 'react'
 import { HttpJsonError, postAuthJson } from '../../../../../../shared/http/json-fetch'
 import { ACCESS_SUITE_AUTH_ROUTES } from '../../../../../../shared/paths/auth-routes'
+import { formValidation, markInvalid } from '../../../../../../shared/ui/form-validation'
 import { GuestPage } from '../../../../../../shared/ui/guest/guest-page'
 import { guestForm, guestFormInputWrap } from '../../../../../../shared/ui/guest/guest-payload-form'
 import { PasswordField } from './password-field'
@@ -29,6 +30,8 @@ export type ResetPasswordFormProps = {
     requestFailed: string
     submitting: string
     success: string
+    nextStep: string
+    requestNewLink: string
     backToLogin: string
     revealShow: string
     revealHide: string
@@ -43,8 +46,7 @@ export function ResetPasswordForm({
   labels,
 }: ResetPasswordFormProps) {
   const [pending, setPending] = useState(false)
-  const [linkUnavailable, setLinkUnavailable] = useState(false)
-  const [done, setDone] = useState(false)
+  const [result, setResult] = useState<'updated' | 'unavailable'>()
   const loginHref = formatAdminURL({
     adminRoute: adminRoute as `/${string}`,
     path: loginRoute as `/${string}`,
@@ -57,10 +59,10 @@ export function ResetPasswordForm({
       const password = String(new FormData(form).get('password') ?? '')
       const confirm = String(new FormData(form).get('confirm-password') ?? '')
       if (password !== confirm) {
+        markInvalid(form, 'confirm-password')
         toast.error(labels.passwordMismatch)
         return
       }
-      setLinkUnavailable(false)
       setPending(true)
       try {
         const path =
@@ -68,16 +70,21 @@ export function ResetPasswordForm({
             ? ACCESS_SUITE_AUTH_ROUTES.emailAndPassword.setPassword
             : ACCESS_SUITE_AUTH_ROUTES.emailAndPassword.resetPassword
         await postAuthJson(path, { newPassword: password, token })
-        setDone(true)
+        toast.success(labels.success)
+        setResult('updated')
       } catch (err) {
-        const failure = classifyPasswordResetFailure(
-          err instanceof HttpJsonError ? err.code : undefined
-        )
+        const failure =
+          err instanceof HttpJsonError && err.status === 429
+            ? 'rate-limit'
+            : classifyPasswordResetFailure(err instanceof HttpJsonError ? err.code : undefined)
         if (failure === 'invalid-token') {
-          setLinkUnavailable(true)
+          toast.error(labels.linkUnavailable)
+          setResult('unavailable')
         } else if (failure === 'password-policy') {
+          markInvalid(form, 'password')
           toast.error(labels.passwordPolicy)
         } else if (failure === 'password-too-long') {
+          markInvalid(form, 'password')
           toast.error(labels.passwordTooLong)
         } else if (failure === 'rate-limit') {
           toast.error(labels.rateLimited)
@@ -90,6 +97,8 @@ export function ResetPasswordForm({
     },
     [
       flow,
+      labels.success,
+      labels.linkUnavailable,
       labels.passwordMismatch,
       labels.passwordPolicy,
       labels.passwordTooLong,
@@ -99,30 +108,19 @@ export function ResetPasswordForm({
     ]
   )
 
-  if (done) {
+  if (result) {
     return (
       <div className='access-guest-status'>
-        <p className='access-guest-page__description' role='status'>
-          {labels.success}
-        </p>
-        <GuestPage.Back href={loginHref}>{labels.backToLogin}</GuestPage.Back>
-      </div>
-    )
-  }
-
-  if (linkUnavailable) {
-    return (
-      <div className='access-guest-status'>
-        <p className='access-guest-page__description' role='alert'>
-          {labels.linkUnavailable}
-        </p>
+        <GuestPage.Description>
+          {result === 'updated' ? labels.nextStep : labels.requestNewLink}
+        </GuestPage.Description>
         <GuestPage.Back href={loginHref}>{labels.backToLogin}</GuestPage.Back>
       </div>
     )
   }
 
   return (
-    <form className={guestForm} onSubmit={(e) => void onSubmit(e)}>
+    <form {...formValidation} className={guestForm} onSubmit={(e) => void onSubmit(e)}>
       <div className={guestFormInputWrap}>
         <PasswordField
           autoComplete='new-password'

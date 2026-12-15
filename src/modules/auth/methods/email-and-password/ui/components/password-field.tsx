@@ -71,7 +71,9 @@ export function PasswordField({
   helper,
 }: PasswordFieldProps) {
   const [shown, setShown] = useState(false)
-  const helperId = helper ? `${id}-helper` : undefined
+  const [focused, setFocused] = useState(false)
+  const helperVisible = Boolean(helper && focused)
+  const helperId = helperVisible ? `${id}-helper` : undefined
   const describedBy = helperId
   const labelEl = (
     <label className='field-label' htmlFor={id}>
@@ -96,6 +98,8 @@ export function PasswordField({
             autoComplete={autoComplete}
             id={id}
             name={name}
+            onBlur={() => setFocused(false)}
+            onFocus={() => setFocused(true)}
             required
             type={shown ? 'text' : 'password'}
           />
@@ -108,7 +112,7 @@ export function PasswordField({
           </PasswordRevealButton>
         </PasswordInputSlot>
       </div>
-      {helper ? (
+      {helperVisible ? (
         <p className='access-guest-helper' id={helperId}>
           {helper}
         </p>

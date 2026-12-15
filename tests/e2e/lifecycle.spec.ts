@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { accessSuiteE2eBaseUrl, accessSuiteFixtures } from './fixtures'
-import { loginWithOtp, openUserFooterLogout } from './helpers/login'
+import { loginWithOtp, openUserFooterLogout, resetFixtureRateLimits } from './helpers/login'
 
 test.describe
   .serial('Access Suite lifecycle E02–E25', () => {
@@ -43,6 +43,7 @@ test.describe
     })
 
     test('E04 wrong OTP rejected', async ({ page }) => {
+      await resetFixtureRateLimits()
       await page.goto(`${accessSuiteE2eBaseUrl}/login`)
       await page.locator('#field-email').fill(accessSuiteFixtures.superAdmin.email)
       await page.locator('#field-password').fill(accessSuiteFixtures.superAdmin.password)
@@ -51,9 +52,16 @@ test.describe
         .locator('input[name="code"], input#field-code, input[inputmode="numeric"]')
         .first()
       await expect(otpField).toBeVisible({ timeout: 20_000 })
+      await expect(
+        page.getByText(accessSuiteFixtures.superAdmin.email, { exact: true })
+      ).toBeVisible()
       await otpField.fill('000000')
       await page.locator('button[type="submit"]').click()
-      await expect(page.getByText(/invalid|incorrect|nieprawidłowy/i)).toBeVisible({
+      await expect(
+        page
+          .locator('.payload-toast-item.toast-error')
+          .filter({ hasText: /invalid|incorrect|nieprawidłowy/i })
+      ).toBeVisible({
         timeout: 15_000,
       })
     })

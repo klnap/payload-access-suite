@@ -1,6 +1,6 @@
 'use client'
 
-import { Banner, Button, ConfirmationModal, Pill, toast, useConfig, useModal } from '@payloadcms/ui'
+import { Button, ConfirmationModal, Pill, toast, useConfig, useModal } from '@payloadcms/ui'
 import { useRouter } from 'next/navigation'
 import { formatAdminURL } from 'payload/shared'
 import { useEffect, useId, useState } from 'react'
@@ -8,6 +8,7 @@ import { postAuthJson, postJson } from '../../../../shared/http/json-fetch'
 import { useAccessSuiteTranslation } from '../../../../shared/i18n/use-access-suite-translation'
 import { API_PATH } from '../../../../shared/paths/api-paths'
 import { ACCESS_SUITE_AUTH_ROUTES } from '../../../../shared/paths/auth-routes'
+import { redirectAfterAuth } from '../../../../shared/ui/auth-redirect'
 import type { SessionView } from '../../domain/session-view'
 import { DeviceIcon, formatDate, formatRelative } from './session-presentation'
 
@@ -19,6 +20,7 @@ type Props = {
   /** Admin read-only: list sessions without revoke. */
   canRevoke?: boolean
   loadError?: boolean
+  onRefresh?: () => void
 }
 
 function SessionMeta({
@@ -56,10 +58,12 @@ export function SessionsPanel({
   embedded = false,
   canRevoke = true,
   loadError = false,
+  onRefresh,
 }: Props) {
   const { t, i18n } = useAccessSuiteTranslation()
   const { config } = useConfig()
   const router = useRouter()
+  const refresh = onRefresh ?? (() => router.refresh())
   const { openModal } = useModal()
   const modalSlug = `access-session-revoke-${useId()}`
   const [selected, setSelected] = useState<SessionView | null>(null)
@@ -69,6 +73,11 @@ export function SessionsPanel({
 
   useEffect(() => setMounted(true), [])
 
+  const loadFailure = loadError ? t('accessSuite:rbac:sessionsLoadFailed') : null
+  useEffect(() => {
+    if (loadFailure) queueMicrotask(() => toast.error(loadFailure, { id: modalSlug }))
+  }, [loadFailure, modalSlug])
+
   const revoke = async (session: SessionView) => {
     if (revoking.has(session.id) || (embedded && session.isCurrent) || !targetUserId) return
     setRevoking((current) => new Set(current).add(session.id))
@@ -77,7 +86,6 @@ export function SessionsPanel({
         sessionId: session.id,
         userId: targetUserId,
       })
-      toast.success(t('accessSuite:rbac:sessionRevoked'))
       setSelected(null)
       if (session.isCurrent) {
         try {
@@ -89,14 +97,13 @@ export function SessionsPanel({
           adminRoute: config.routes.admin,
           path: config.admin.routes.login ?? '/login',
         })
-        window.location.assign(loginHref)
+        redirectAfterAuth(loginHref, 'revoked')
         return
       }
-      router.refresh()
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : t('accessSuite:rbac:sessionRevokeFailed')
-      )
+      toast.success(t('accessSuite:rbac:sessionRevoked'))
+      refresh()
+    } catch {
+      toast.error(t('accessSuite:rbac:sessionRevokeFailed'))
     } finally {
       setRevoking((current) => {
         const next = new Set(current)
@@ -119,37 +126,31 @@ export function SessionsPanel({
         <header className='access-sessions-panel__header'>
           <div className='access-sessions-panel__title-line'>
             <h2>{t('accessSuite:rbac:sessionsTitle')}</h2>
-            <span
-              aria-label={
-                sessions.length === 1
-                  ? t('accessSuite:rbac:sessionCountOne')
-                  : t('accessSuite:rbac:sessionCount', { count: sessions.length })
-              }
-              className='access-sessions-panel__count'
-            >
-              {sessions.length}
-            </span>
+            {!loadError ? (
+              <span
+                aria-label={
+                  sessions.length === 1
+                    ? t('accessSuite:rbac:sessionCountOne')
+                    : t('accessSuite:rbac:sessionCount', { count: sessions.length })
+                }
+                className='access-sessions-panel__count'
+              >
+                {sessions.length}
+              </span>
+            ) : null}
           </div>
-          <p>{t('accessSuite:rbac:sessionsDescription')}</p>
         </header>
       ) : null}
 
       {loadError ? (
         <div className='access-sessions-panel__feedback'>
-          <Banner type='error'>{t('accessSuite:rbac:sessionsLoadFailed')}</Banner>
-          <Button
-            buttonStyle='secondary'
-            onClick={() => router.refresh()}
-            size='small'
-            type='button'
-          >
+          <Button buttonStyle='secondary' onClick={refresh} size='small' type='button'>
             {t('accessSuite:rbac:sessionsRetry')}
           </Button>
         </div>
       ) : sessions.length === 0 ? (
         <div className='access-sessions-panel__empty' role='status'>
           <h3>{t('accessSuite:rbac:sessionsEmpty')}</h3>
-          <p>{t('accessSuite:rbac:sessionsEmptyDescription')}</p>
         </div>
       ) : (
         <ul

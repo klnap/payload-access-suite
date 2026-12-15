@@ -7,7 +7,7 @@ import { advisoryKeyForMaterial } from '../../../database/postgres/locks'
 import { loadCurrentUserActor } from '../../../payload/context/current-user-actor'
 import { isAnonymousRemoteRequest } from '../../../payload/context/is-anonymous-remote-request'
 import { invalidateApiTokenAuthorizationCache } from '../../rbac/index'
-import { createApiToken, deriveApiTokenStatus } from '../domain/api-token'
+import { canonicalApiTokenId, createApiToken, deriveApiTokenStatus } from '../domain/api-token'
 import { assertApiTokenPermissionsAssignable } from '../domain/api-token-rules'
 
 export function activeHuman(
@@ -89,7 +89,7 @@ export function createApiTokenHooks(args: {
         if (operation !== 'update' || id == null || isAnonymousRemoteRequest(req)) return
         await lockInRequestTransaction(
           req,
-          advisoryKeyForMaterial(`api-token:${String(id)}`),
+          advisoryKeyForMaterial(`api-token:${canonicalApiTokenId(id as string | number)}`),
           'API token updates require a database transaction'
         )
       },

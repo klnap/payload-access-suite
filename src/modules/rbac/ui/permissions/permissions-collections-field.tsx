@@ -44,7 +44,10 @@ function mergeFrameOps(...lists: readonly (readonly string[])[]): string[] {
 }
 
 /** Role → permissions field (Payload form): one matrix with every category. */
-export function PermissionsCollectionsField(props: { field?: { admin?: { custom?: unknown } } }) {
+export function PermissionsCollectionsField(props: {
+  readOnly?: boolean
+  field?: { admin?: { custom?: unknown } }
+}) {
   const { initialData } = useDocumentInfo()
   const { t } = useAccessSuiteTranslation()
   if (isSuperAdminRole(initialData)) {
@@ -57,9 +60,10 @@ export function PermissionsCollectionsField(props: { field?: { admin?: { custom?
   }
   const matrix = readMatrixProps(props.field?.admin?.custom)
   return (
-    <PayloadPermissionsBridge>
+    <PayloadPermissionsBridge readOnly={props.readOnly}>
       <PermissionsMatrix
         categories={matrix.categories}
+        excludedResources={matrix.excludedResources}
         items={matrix.items}
         overrides={matrix.overrides}
       />

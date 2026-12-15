@@ -62,9 +62,11 @@ export function InviteAcceptForm({
         setPassword(generated)
         markInviteAccepted()
         offerBrowserPasswordSave(email, generated)
+        toast.success(t('accessSuite:views:inviteAccept:completedTitle'))
         setDone(true)
       } catch (error) {
         if (error instanceof HttpJsonError && error.code === 'INVITATION_UNAVAILABLE') {
+          toast.error(t('accessSuite:views:inviteAccept:unavailableTitle'))
           setAcceptError('unavailable')
         } else {
           setAcceptError('retry')
@@ -86,7 +88,7 @@ export function InviteAcceptForm({
         heading={t('accessSuite:views:inviteAccept:readyHeading')}
         labels={{
           downloadCredentials: t('accessSuite:views:inviteAccept:downloadCredentials'),
-          goToDashboard: t('accessSuite:views:inviteAccept:goToDashboard'),
+          signIn: t('accessSuite:views:inviteAccept:signIn'),
           signingIn: t('accessSuite:views:inviteAccept:signingIn'),
         }}
         password={password}

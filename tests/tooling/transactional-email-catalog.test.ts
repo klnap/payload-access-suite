@@ -135,8 +135,10 @@ describe('transactional email catalog', () => {
     )
     expect(invite.html).toContain('https://cms.example.test/invite')
     expect(invite.text).toContain('https://cms.example.test/invite')
-    expect(invite.text).toContain('activate your account')
+    expect(invite.text).toContain('Accept this invitation to join Test CMS.')
     expect(invite.text).not.toContain('set your password')
+    expect(invite.text).toContain('Accept this invitation to join Test CMS.')
+    expect(invite.text).not.toContain('invited to join')
 
     const otpCtx = await resolveEmailRenderContext({
       payload,
@@ -188,6 +190,11 @@ describe('transactional email catalog', () => {
       setPasswordUrl: 'https://cms.example.test/set-password?token=xyz',
       expiresAt,
     })
+    for (const message of [invite, otp, reset, setPw]) {
+      expect(message.html).toMatch(/<h1[^>]*font-weight:500/)
+      expect(message.html).not.toMatch(/font-weight:(?:600|700|bold)/)
+      expect(message.text.trim().length).toBeGreaterThan(0)
+    }
     expect(setPw.subject).toBe(emailTranslationsEn.setPasswordSubject)
     expect(setPw.html).toContain('https://cms.example.test/set-password?token=xyz')
     expect(setPw.text).toContain('https://cms.example.test/set-password?token=xyz')
@@ -283,6 +290,11 @@ describe('transactional email catalog', () => {
     )
     expect(otp.subject).toBe(emailTranslationsEn.loginOtpSubject)
     expect(reset.subject).toBe(emailTranslationsEn.resetPasswordSubject)
+    for (const message of [invite, otp, reset, setPw]) {
+      expect(message.html).toMatch(/<h1[^>]*font-weight:500/)
+      expect(message.html).not.toMatch(/font-weight:(?:600|700|bold)/)
+      expect(message.text.trim().length).toBeGreaterThan(0)
+    }
     expect(setPw.subject).toBe(emailTranslationsEn.setPasswordSubject)
     for (const mail of [invite, otp, reset, setPw]) {
       expect(mail.html.length).toBeGreaterThan(100)

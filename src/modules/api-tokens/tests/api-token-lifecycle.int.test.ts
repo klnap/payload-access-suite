@@ -63,6 +63,26 @@ async function storedToken(handle: RbacIntHandle, id: string) {
   })) as Record<string, any>
 }
 
+async function rotateThroughIssueEndpoint(handle: RbacIntHandle, id: string, userId: string) {
+  const endpoint = handle.payload.config.collections
+    .find((collection) => collection.slug === 'api-tokens')
+    ?.endpoints?.find((item) => item.path === '/issue')
+  if (!endpoint?.handler) throw new Error('API token issue endpoint is not configured')
+  const request = Object.assign(
+    new Request('http://rbac-int.test/api/api-tokens/issue', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ rotateTokenId: id }),
+    }),
+    {
+      user: await humanSession(handle, userId),
+      context: {},
+      payload: handle.payload,
+    }
+  )
+  return endpoint.handler(request as never)
+}
+
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error)
 }
@@ -126,7 +146,7 @@ describe.skipIf(!intDatabaseConfigured)(
         skipInvite: true,
       })
       editorId = String((editor as { id: string | number }).id)
-      // Seeded like the production issue path, but directly: no expiry, active, posts read only.
+      // Seeded like the production issue path, with a future expiry and posts read only.
       const doc = await handle.payload.db.create({
         collection: 'api-tokens',
         data: {
@@ -137,7 +157,7 @@ describe.skipIf(!intDatabaseConfigured)(
           createdByLabel: 'token-root@rbac-int.test',
           revokedAt: null,
           revokedByLabel: null,
-          expiresAt: null,
+          expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
           lastUsedAt: null,
         },
       })
@@ -186,6 +206,86 @@ describe.skipIf(!intDatabaseConfigured)(
       })) as Record<string, unknown>
       expect(stored.tokenDigest).not.toBe('attacker-digest')
       expect(stored.tokenDigest).toMatch(/^[a-f0-9]{64}$/)
+    })
+
+    it('atomically replaces a token, preserves its grant and metadata, and invalidates the old secret', async () => {
+      await updateAsSuperAdmin({ name: 'rotation target', description: 'kept on rotation' })
+      const old = await storedToken(handle, tokenId)
+      const response = await rotateThroughIssueEndpoint(handle, tokenId, rootId)
+      expect(response.status).toBe(200)
+      const body = (await response.json()) as {
+        doc: { id: string | number; name: string; description: string; permissions: unknown }
+        token: string
+      }
+      expect(body.token).toMatch(/^pas_/)
+      expect(body.doc.id).not.toBe(tokenId)
+      expect(body.doc).toMatchObject({
+        name: old.name,
+        description: old.description,
+        permissions: old.permissions,
+        expiresAt: old.expiresAt,
+      })
+      expect((await storedToken(handle, tokenId)).revokedAt).toBeTruthy()
+      expect((await storedToken(handle, String(body.doc.id))).expiresAt).toEqual(old.expiresAt)
+      expect(await bearerAuthenticates(handle)).toBe(false)
+      const replacementAuth = await handle.payload.auth({
+        headers: new Headers({ authorization: `Bearer ${body.token}` }),
+      })
+      expect(replacementAuth.user).toMatchObject({ id: body.doc.id, collection: 'api-tokens' })
+      expect(body.doc).not.toHaveProperty('tokenDigest')
+    })
+
+    it('rolls back replacement when the actor exceeds their permission ceiling', async () => {
+      await updateAsSuperAdmin({
+        permissions: {
+          collections: { posts: { read: true, update: true } },
+          globals: {},
+          register: {},
+        },
+      })
+      const response = await rotateThroughIssueEndpoint(handle, tokenId, editorId)
+      expect(response.status).toBe(400)
+      const tokens = await handle.payload.find({
+        collection: 'api-tokens',
+        where: { name: { equals: 'integration token' } },
+        depth: 0,
+        overrideAccess: true,
+      })
+      expect(tokens.docs).toHaveLength(1)
+      expect((await storedToken(handle, tokenId)).revokedAt).toBeNull()
+      expect(await bearerAuthenticates(handle)).toBe(true)
+    })
+
+    it('does not rotate an already revoked token', async () => {
+      await updateAsSuperAdmin({ revoke: true })
+      const response = await rotateThroughIssueEndpoint(handle, tokenId, rootId)
+      expect(response.status).toBe(409)
+      const tokens = await handle.payload.find({
+        collection: 'api-tokens',
+        where: { name: { equals: 'integration token' } },
+        depth: 0,
+        overrideAccess: true,
+      })
+      expect(tokens.docs).toHaveLength(1)
+      expect((await storedToken(handle, tokenId)).revokedAt).toBeTruthy()
+    })
+
+    it('serializes simultaneous rotation requests so only one replacement is issued', async () => {
+      const responses = await Promise.all([
+        rotateThroughIssueEndpoint(handle, tokenId, rootId),
+        // PostgreSQL serial IDs such as "01" and "1" address the same row.
+        rotateThroughIssueEndpoint(handle, tokenId.padStart(tokenId.length + 1, '0'), rootId),
+      ])
+      expect(responses.filter((response) => response.status === 200)).toHaveLength(1)
+      expect(responses.filter((response) => response.status >= 400)).toHaveLength(1)
+      const tokens = await handle.payload.find({
+        collection: 'api-tokens',
+        where: { name: { equals: 'integration token' } },
+        depth: 0,
+        overrideAccess: true,
+      })
+      expect(tokens.docs).toHaveLength(2)
+      expect((await storedToken(handle, tokenId)).revokedAt).toBeTruthy()
     })
 
     it('accepts a native update that echoes unchanged system fields and persists the metadata edit', async () => {

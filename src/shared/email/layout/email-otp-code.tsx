@@ -28,7 +28,7 @@ export function EmailOtpCode({ otp, theme }: Props) {
           color: theme.colors.primary,
           fontFamily: "'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace",
           fontSize: `${fontSize}px`,
-          fontWeight: 600,
+          fontWeight: 500,
           letterSpacing: '0.12em',
           lineHeight: '34px',
           margin: 0,

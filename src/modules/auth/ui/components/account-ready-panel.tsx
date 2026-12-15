@@ -8,7 +8,7 @@ import {
   offerBrowserPasswordSave,
 } from '../../../../shared/ui/guest/browser-credential-save'
 import { GuestPage } from '../../../../shared/ui/guest/guest-page'
-import { guestForm, guestGenerateButton } from '../../../../shared/ui/guest/guest-payload-form'
+import { guestForm } from '../../../../shared/ui/guest/guest-payload-form'
 import { GeneratedPasswordField } from '../../methods/email-and-password/ui/components/generated-password-field'
 import { signInWithEmailAndRedirect } from '../hooks/sign-in-email-redirect'
 
@@ -22,7 +22,7 @@ type Props = {
   labels: {
     downloadCredentials: string
     signingIn: string
-    goToDashboard: string
+    signIn: string
   }
   unauthorizedMessage?: string
   onBeforeDownload?: () => void
@@ -54,7 +54,8 @@ export function AccountReadyPanel({
       loginRoute: config.admin.routes.login ?? '/login',
       redirectTo,
       unauthorizedMessage: unauthorizedMessage ?? t('accessSuite:views:common:unauthorized'),
-      twoFactorMessage: t('accessSuite:views:login:twoFactorRequired'),
+      rateLimited: t('accessSuite:views:common:rateLimited'),
+      failed: t('accessSuite:views:common:genericError'),
     })
     if (!ok) setLoginPending(false)
   }, [adminRoute, config.admin.routes.login, email, password, redirectTo, t, unauthorizedMessage])
@@ -70,13 +71,13 @@ export function AccountReadyPanel({
           <GeneratedPasswordField label={passwordLabel} password={password} />
           <div className='access-guest-ready-actions'>
             <Button
-              buttonStyle='subtle'
-              className={guestGenerateButton}
+              buttonStyle='secondary'
               disabled={loginPending}
               onClick={() => {
                 onBeforeDownload?.()
                 downloadCredentials({ adminRoute, email, password })
               }}
+              margin={false}
               size='large'
               type='button'
             >
@@ -86,10 +87,11 @@ export function AccountReadyPanel({
               buttonStyle='primary'
               disabled={loginPending}
               onClick={() => void onLogin()}
+              margin={false}
               size='large'
               type='button'
             >
-              {loginPending ? labels.signingIn : labels.goToDashboard}
+              {loginPending ? labels.signingIn : labels.signIn}
             </Button>
           </div>
         </div>

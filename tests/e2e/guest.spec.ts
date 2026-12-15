@@ -15,7 +15,22 @@ test.describe('E01 — guest shell', () => {
     await expect(page.locator('.login__brand img')).toHaveCSS('max-width', '240px')
     await expect(page.locator('form.login__form')).toBeVisible()
     await expect(page.locator('.login__form__inputWrap .field-type')).toHaveCount(2)
-    await expect(page.locator('.access-guest-theme-toggle')).toHaveCSS('position', 'fixed')
+    const controls = page.locator('.access-guest-controls')
+    await expect(controls).toHaveCSS('position', 'fixed')
+    await expect(controls.locator('button')).toHaveCount(1)
+    await expect(page.getByText(/^Language:/)).toHaveCount(0)
+    const inset = await controls.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      return { top: box.top, right: innerWidth - box.right }
+    })
+    expect(inset.top).toBeGreaterThan(0)
+    expect(inset.right).toBeCloseTo(inset.top, 0)
+    const toggle = controls.locator('.access-guest-theme-toggle')
+    await expect(toggle).toBeVisible()
+    const html = page.locator('html')
+    const theme = await html.getAttribute('data-theme')
+    await toggle.click()
+    await expect(html).toHaveAttribute('data-theme', theme === 'dark' ? 'light' : 'dark')
   })
 
   test('forgot password uses Payload field and form layout', async ({ page }) => {

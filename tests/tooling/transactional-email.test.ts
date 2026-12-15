@@ -79,7 +79,7 @@ describe('resolveEmailRenderContext', () => {
     })
 
     expect(ctx.appName).toBe('Northstar')
-    expect(ctx.brand).toEqual({ kind: 'none' })
+    expect(ctx.brand).toMatchObject({ kind: 'image', alt: 'Payload' })
     expect(ctx.theme.colors.background).toBe('#F5F5F5')
     expect(ctx.theme.colors.surface).toBe('#FFFFFF')
     expect(ctx.theme.colors.border).toBe('#E5E5E5')
@@ -123,10 +123,8 @@ describe('buildInvitationEmailCopy', () => {
     })
     const copy = buildInvitationEmailCopy(ctx, '2030-01-15T12:00:00.000Z')
     expect(copy.subject).toBe("You're invited to Test CMS")
-    expect(copy.preview).toBe('Accept the invitation to join Test CMS')
-    expect(copy.body).toBe(
-      "You've been invited to join Test CMS. Accept the invitation to activate your account."
-    )
+    expect(copy.preview).toBe('Accept your invitation')
+    expect(copy.body).toBe('Accept this invitation to join Test CMS.')
     expect(copy.cta).toBe(emailTranslationsEn.invitationCta)
     expect(copy.expiresLine).toContain('2030')
   })
@@ -187,6 +185,7 @@ describe('renderInvitationEmailWithContext', () => {
       expiresAt: new Date('2030-01-15T12:00:00.000Z'),
     })
     expect(html).toContain('https://cdn.example/brand.png')
+    expect(html).not.toContain('data:image/png;base64,')
     expect(html).toContain('border-radius:6px')
     expect(html).toContain('border-radius:4px')
     expect(html).toContain('font-size:14px')
@@ -197,7 +196,7 @@ describe('renderInvitationEmailWithContext', () => {
     expect(text).toContain('https://cms.example.test/invite')
   })
 
-  test('no logo renders when branding is not configured, including dark mode', async () => {
+  test('renders the default Payload wordmark in both color schemes', async () => {
     const payload = mockPayload()
     const options: AccessSuiteConfig = {
       secret: 'x'.repeat(32),
@@ -219,7 +218,10 @@ describe('renderInvitationEmailWithContext', () => {
     })
 
     expect(html).not.toContain('access-email-brand-name')
-    expect(html).not.toContain('<img')
+    expect(html.match(/<img [^>]*alt="Payload"/g)).toHaveLength(2)
+    expect(html.match(/src="data:image\/png;base64,/g)).toHaveLength(2)
+    expect(html).toContain('class="access-email-logo-light"')
+    expect(html).toContain('class="access-email-logo-dark"')
     expect(html).toContain('.access-email-shell { background-color: #1F1F1F !important; }')
   })
 

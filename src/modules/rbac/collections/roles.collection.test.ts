@@ -40,6 +40,7 @@ describe('Roles collection list columns', () => {
       disableListColumn: true,
       disableListFilter: true,
     })
+    expect(description?.type).toBe('textarea')
     expect(description?.admin).toMatchObject({
       disableListColumn: true,
       disableListFilter: true,

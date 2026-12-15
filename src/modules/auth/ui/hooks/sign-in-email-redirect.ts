@@ -2,6 +2,7 @@
 
 import { toast } from '@payloadcms/ui'
 import { formatAdminURL } from 'payload/shared'
+import { redirectAfterAuth } from '../../../../shared/ui/auth-redirect'
 import { requestEmailSignIn } from '../client/email-sign-in'
 
 /**
@@ -17,7 +18,8 @@ export async function signInWithEmailAndRedirect(args: {
   redirectTo: string
   loginOtp?: boolean
   unauthorizedMessage: string
-  twoFactorMessage: string
+  rateLimited: string
+  failed: string
 }): Promise<boolean> {
   const {
     email,
@@ -27,12 +29,15 @@ export async function signInWithEmailAndRedirect(args: {
     redirectTo,
     loginOtp = false,
     unauthorizedMessage,
-    twoFactorMessage,
+    rateLimited,
+    failed,
   } = args
 
   const result = await requestEmailSignIn({ email, password, loginOtp, redirectTo })
-  if (result === 'error') {
-    toast.error(unauthorizedMessage)
+  if (result === 'error' || result === 'limited' || result === 'failed') {
+    toast.error(
+      result === 'limited' ? rateLimited : result === 'failed' ? failed : unauthorizedMessage
+    )
     return false
   }
   if (result === 'two-factor') {
@@ -40,10 +45,9 @@ export async function signInWithEmailAndRedirect(args: {
       adminRoute: adminRoute as `/${string}`,
       path: loginRoute as `/${string}`,
     })
-    toast.error(twoFactorMessage)
     window.location.assign(`${loginPath}?redirect=${encodeURIComponent(redirectTo)}`)
     return false
   }
-  window.location.assign(redirectTo)
+  redirectAfterAuth(redirectTo, 'signed-in')
   return true
 }

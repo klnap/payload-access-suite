@@ -48,19 +48,25 @@ test.describe('invitation drawer', () => {
     await drawer.getByRole('textbox', { name: /^Last name/ }).fill('Invitee')
     await chooseRole(page, drawer, 'E2E Writer')
 
-    // Native validation: the required host field blocks sending, with its error in place.
+    // Native validation: the required host field blocks sending, with a single toast.
     await jobTitle.fill('')
     await drawer.getByRole('button', { name: 'Send invitation' }).click()
-    await expect(
-      drawer.getByRole('complementary', { name: 'This field is required.' })
-    ).toBeVisible()
+    await expect(jobTitle).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.locator('.payload-toast-item.toast-error')).toHaveCount(1)
+    await expect(page.locator('.payload-toast-item.toast-error')).toHaveAttribute(
+      'data-y-position',
+      'bottom'
+    )
+    await expect(page.locator('.payload-toast-item.toast-error')).toHaveAttribute(
+      'data-x-position',
+      'right'
+    )
+    await expect(drawer.locator('.field-error:visible')).toHaveCount(0)
     expect(invitePosts).toHaveLength(0)
 
     await jobTitle.fill('Invited Lead')
     // Payload revalidates changed values after its debounce; the error clearing is the observable signal.
-    await expect(
-      drawer.getByRole('complementary', { name: 'This field is required.' })
-    ).toHaveCount(0)
+    await expect(jobTitle).not.toHaveAttribute('aria-invalid', 'true')
     await drawer.getByRole('button', { name: 'Send invitation' }).click()
     await expect(page.getByText('Invitation sent.').first()).toBeVisible({ timeout: 15_000 })
     expect(invitePosts).toHaveLength(1)

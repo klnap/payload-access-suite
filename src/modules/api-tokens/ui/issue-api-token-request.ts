@@ -5,11 +5,11 @@ type IssueBody = {
   permissions: unknown
 }
 
-/** POST to the secure issue endpoint. `error` is the server's message, when it gave one; network errors throw. */
+/** POST to the secure issue endpoint. */
 export async function requestApiTokenIssue(
   apiRoute: string,
-  body: IssueBody
-): Promise<{ ok: true; token: string; id: string | number } | { ok: false; error?: string }> {
+  body: IssueBody | { rotateTokenId: string | number }
+): Promise<{ token: string; id: string | number }> {
   const response = await fetch(`${apiRoute.replace(/\/$/, '')}/api-tokens/issue`, {
     method: 'POST',
     credentials: 'same-origin',
@@ -18,12 +18,11 @@ export async function requestApiTokenIssue(
     body: JSON.stringify(body),
   })
   const result = (await response.json()) as {
-    error?: string
     token?: string
     doc?: { id?: string | number }
   }
   if (!response.ok || typeof result.token !== 'string' || result.doc?.id == null) {
-    return { ok: false, error: result.error }
+    throw new Error('Token issuance failed')
   }
-  return { ok: true, token: result.token, id: result.doc.id }
+  return { token: result.token, id: result.doc.id }
 }

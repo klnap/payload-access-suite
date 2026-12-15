@@ -1,5 +1,6 @@
 'use client'
 
+import { toast } from '@payloadcms/ui'
 import { useEffect, useRef, useState } from 'react'
 import { HttpJsonError, postJson } from '../../../../shared/http/json-fetch'
 import { useAccessSuiteTranslation } from '../../../../shared/i18n/use-access-suite-translation'
@@ -33,9 +34,6 @@ function InviteAcceptValidationFailedPanel({ onRetry }: { onRetry: () => void })
     <GuestPage>
       <GuestPage.Header>
         <GuestPage.Title>{t('accessSuite:rbac:adminViewTitleInviteAccept')}</GuestPage.Title>
-        <GuestPage.Description role='alert'>
-          {t('accessSuite:views:inviteAccept:validationFailed')}
-        </GuestPage.Description>
       </GuestPage.Header>
       <GuestPage.Content>
         <button
@@ -74,6 +72,7 @@ type GateProps = Omit<InviteAcceptFormProps, 'token' | 'email' | 'invitationId'>
 
 /** Keep the invitation token only in component memory after URL cleanup. */
 export function InviteAcceptClientGate(props: GateProps) {
+  const { t } = useAccessSuiteTranslation()
   const [session, setSession] = useState<{
     invitationId: string
     token: string
@@ -121,6 +120,7 @@ export function InviteAcceptClientGate(props: GateProps) {
         if (error instanceof HttpJsonError && error.status === 400) {
           setInvalid(true)
         } else {
+          toast.error(t('accessSuite:views:inviteAccept:validationFailed'))
           setValidationFailed(true)
         }
       })
@@ -130,7 +130,7 @@ export function InviteAcceptClientGate(props: GateProps) {
     return () => {
       cancelled = true
     }
-  }, [attempt])
+  }, [attempt, t])
 
   if (!ready) return <InviteAcceptValidatingPanel />
   if (validationFailed) {
